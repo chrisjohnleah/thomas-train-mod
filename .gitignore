@@ -1,0 +1,7 @@
+.DS_Store
+.pio/
+.vscode/
+build/
+secrets.h
+*.local
+.env
