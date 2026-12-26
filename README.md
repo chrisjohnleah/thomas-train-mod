@@ -19,15 +19,15 @@ Stock 6V Peg Perego Thomas trains are fun, but they have a few frustrations:
 ## What this upgrade adds
 
 - **DeWalt 18V XR Power + Protection:** Quick-swap cordless tool batteries with a 20A inline fuse and a dedicated 30A hardware low-voltage cutoff (set to 15.5V so packs never drain dead).
-- **ESP32 Custom Brain + 43A Motor Driver (`BTS7960`):** Completely bypasses the stock 3-second delay and gives smooth software **soft-start** (saves the plastic gearbox teeth!) plus forward/reverse.
+- **ESP32 Custom Brain + 43A Motor Driver (`BTS7960`):** Completely bypasses the stock 3-second delay and gives smooth software **soft-start** and **soft-stop** ramps (saves the plastic gearbox teeth!) plus forward/reverse.
 - **SEN-Friendly Controls:**
   - **Big 60mm soft-press illuminated dome button:** Tap once to gently cruise, tap again to gently stop — no holding required.
   - **Optional ride-on foot pedal:** Wired alongside the dome button so we can switch between tap-to-cruise and foot-pedal modes live.
-- **Upgraded Audio (`DFPlayer Mini` + 3W 4Ω enclosed speakers):** Warmer, clearer sound with custom MP3s on microSD and software volume control (0–30).
+- **Upgraded Audio (`DFPlayer Mini` + 3W 4Ω enclosed speakers):** Warmer, clearer sound with custom MP3s on microSD and software volume control (0–30) behind a hard sensory volume cap.
 - **Phone Wi-Fi Web App (no app install):**
-  - Live **speed/power slider** (adjust dynamically mid-ride: calm cruise vs sibling torque mode)
+  - Live **speed/power slider** + circular-track speed cap & rider presets (`calm` 15 kg default, `track`, and `sibling` 40 kg torque mode)
   - Live **volume slider** + hard sensory max cap
-  - One-tap **gentle stop / go** from the sofa
+  - One-tap **gentle stop / go** and instant **E-Stop** from the sofa
   - **Soundboard** for custom clips & songs
   - Live **DeWalt battery voltage & %**
 
@@ -36,18 +36,47 @@ Stock 6V Peg Perego Thomas trains are fun, but they have a few frustrations:
 ## Project structure
 
 - [`BOM.md`](BOM.md) — Complete parts list (15 solderless Amazon UK items, ~£125 total, with optional items noted)
-- [`docs/wiring-plan.md`](docs/wiring-plan.md) — Power, safety, and signal architecture
-- `firmware/` — ESP32 Arduino/PlatformIO sketch & phone web UI *(coming next once parts arrive)*
-- `photos/` — Teardown, battery bay, motor/gearbox, and build photos *(coming next)*
+- [`docs/wiring-plan.md`](docs/wiring-plan.md) — Complete 30-pin ESP-WROOM-32 + screw-terminal wiring table, GPIO rationale, divider math, and USB-C flashing safety rules
+- [`firmware/`](firmware/) — Ready-to-flash PlatformIO ESP32 firmware (`esp32dev`), mobile-first Wi-Fi web UI, and host unit tests (`train_core`)
+- `photos/` — Teardown, battery bay, motor/gearbox, and build photos *(waiting on teardown)*
 
 ---
 
-## Build log
+## Quickstart (flash & connect)
 
-- **Phase 1 — Design & Parts Ordered:** Chose the DeWalt 18V XR + 30A LVC + ESP32 30-pin screw-breakout + BTS7960 + DFPlayer Mini + 3W enclosed speakers + 60mm dome button + foot pedal architecture.
-- **Phase 2 — Teardown & Fit Check (Next):** Open Thomas, photo the battery bay and `SAGI9963JKTB` motor/gearbox, verify motor wire colours and battery fit.
-- **Phase 3 — Bench Wiring & ESP32 Firmware:** Flash the Wi-Fi web UI, soft-start ramp, tap-to-cruise logic, and DFPlayer audio.
-- **Phase 4 — Track Test:** Dial in circular-track cornering speed, test under 15 kg and 40 kg loads, check motor temperature.
+> **USB-C safety rule:** Before plugging USB-C into the ESP32, **disconnect the `VIN` wire** (or pop open the `5V Buck OUT+` Wago lever). Turning off the DeWalt dock switch alone still leaves the unpowered buck output and DFPlayer tied to USB `VBUS`. See [`docs/wiring-plan.md`](docs/wiring-plan.md) for the full check.
+
+1. **Test & flash with PlatformIO** (see [`firmware/README.md`](firmware/README.md) for full details):
+   ```sh
+   pio test -d firmware -e native
+   pio run -d firmware -e esp32dev -t upload
+   ```
+2. **Load MP3s onto a FAT32 microSD card (up to 32GB):** Put your clips in `/mp3/` named `/mp3/0001.mp3`, `/mp3/0002.mp3`, `/mp3/0003.mp3`, etc. (tracks `0001`–`0003` map to the soundboard / optional sound domes).
+3. **Connect from a phone:** Join the `Thomas-Train-Control` Wi-Fi network (default password `thomas18v`, overridable in `firmware/include/secrets.h`) and open `http://192.168.4.1` or `http://thomas.local`.
+
+---
+
+## Build log & Project Roadmap
+
+### Done & Ready to Flash
+- **Architecture & 15-part BOM ordered:** DeWalt 18V XR dock, 20A blade fuse, 30A 15.5V LVC, 5V 5A buck converter, 30-pin ESP-WROOM-32 USB-C + screw-terminal breakout, BTS7960, DFPlayer Mini, CQRobot 3W 4Ω speakers, 60mm dome buttons, foot pedal, Wagos, Dupont jumpers, and resistor kit (`BOM.md`).
+- **ESP32 firmware + Wi-Fi web UI + unit tests built (`firmware/`):** Smooth motor soft-start/soft-stop & reversal dwell, circular-track speed cap & rider presets, tap-to-cruise vs foot-pedal mode switching with neutral-start interlock, DFPlayer protocol with hard sensory volume cap, 5S DeWalt battery monitor, NVS persistence, and host unit tests all ready to flash.
+- **Complete 30-pin wiring table ready (`docs/wiring-plan.md`):** Pin-by-pin GPIO map matching `firmware/include/pins.h`, `100kΩ + 15kΩ` divider math, `1kΩ` DFPlayer RX resistor & speaker series/single `4Ω` rules, and pre-power multimeter checks.
+
+### Waiting on Amazon Parcels
+- **Multimeter pre-power check:** Verify `3V3`, `GND`, and `VIN` continuity and silkscreen labels between the 30-pin ESP32 and screw-terminal breakout board.
+- **USB-C bench flash & dry run:** Flash `firmware/` over USB-C (with `VIN` disconnected), verify `Thomas-Train-Control` web UI, DFPlayer audio volume cap, and wheels-off-the-ground BTS7960 `M+`/`M–` direction check.
+
+### Waiting on Teardown & Photos (`photos/`)
+- **Battery bay clearance check:** Photo inside Thomas confirming fit for DeWalt 18V XR `2Ah`, `4Ah`, and `5Ah` packs alongside the dock, LVC, and buck converter.
+- **Motor & gearbox check (`SAGI9963JKTB`):** Photo of the gearbox housing and motor can diameter (`~28mm` = 380/390 vs `~36mm` = 550) in case an optional 12V motor upgrade is needed later.
+- **Motor wire colour check:** Photo of the stock motor leads before disconnecting them from the Peg Perego board.
+- **Speaker mount & handlebar routing:** Photo of the stock speaker bay and wire path up to the 60mm dome button and foot pedal.
+
+### Track Test & Tuning
+- **Cornering speed cap tuning:** Dial in circular-track speed caps and soft-start/soft-stop ramps under both 15 kg (5yo) and 40 kg (13yo) loads.
+- **Motor temperature check:** Confirm the stock 6V motor stays comfortable during normal sessions (especially on the 40 kg `sibling` preset).
+- **ADC multimeter calibration:** Check the DeWalt pack with a multimeter and set `BATT_ADC_CAL_FACTOR` in `firmware/include/secrets.h` if the Web UI voltage needs trimming.
 
 ---
 
@@ -55,4 +84,5 @@ Stock 6V Peg Perego Thomas trains are fun, but they have a few frustrations:
 
 - **Always fuse the battery lead** right off the DeWalt dock (start with 20A).
 - **Always use a low-voltage cutoff (15.5V)** with DeWalt 18V XR packs — DeWalt puts LVC inside the tool, not the battery.
-- **Cap speed for the circular track** (~50–65% duty cycle) so Thomas doesn't derail on bends, and use soft-start (~0.8–1.2s) to protect the plastic gearbox.
+- **Cap speed for the circular track** (~45–65% duty cycle, hard-capped at 75% in firmware) so Thomas doesn't derail on bends, and use soft-start (~0.8–1.2s) to protect the plastic gearbox.
+- **Never plug USB-C in while `VIN` is wired to the 5V buck output** — disconnect `VIN` or pop the `5V Buck OUT+` Wago first.

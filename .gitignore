@@ -2,6 +2,8 @@
 .pio/
 .vscode/
 build/
+__pycache__/
+*.pyc
 secrets.h
 *.local
 .env
