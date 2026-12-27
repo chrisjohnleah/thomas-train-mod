@@ -37,6 +37,7 @@ Stock 6V Peg Perego Thomas trains are fun, but they have a few frustrations:
 
 - [`BOM.md`](BOM.md) — Complete parts list (15 solderless Amazon UK items, ~£125 total, with optional items noted)
 - [`docs/wiring-plan.md`](docs/wiring-plan.md) — Complete 30-pin ESP-WROOM-32 + screw-terminal wiring table, GPIO rationale, divider math, and USB-C flashing safety rules
+- [`docs/manuals/peg-perego-iged1086-manual.pdf`](docs/manuals/peg-perego-iged1086-manual.pdf) — Official Peg Perego `IGED1086` manual (includes factory wiring schematic on Page 4 & exploded parts diagram on Page 5)
 - [`firmware/`](firmware/) — Ready-to-flash PlatformIO ESP32 firmware (`esp32dev`), mobile-first Wi-Fi web UI, and host unit tests (`train_core`)
 - [`photos/`](photos/) — Teardown photos of our 2006 Peg Perego `IGED1086` (tender bay, 550-class motor & black/white spades, front speaker grille, handlebar & cab roof)
 

@@ -176,9 +176,19 @@ Turning off the DeWalt dock switch alone is **not** enough: the unpowered 5V buc
 
 ---
 
-## Confirmed Physical Layout (`IGED1086`, June 2006)
+## Confirmed Physical Layout & Official `IGED1086` Reference (`June 2006`)
 
-Teardown photos in [`photos/`](../photos/) confirmed a super clean two-zone split:
+Official Peg Perego manual saved in [`docs/manuals/peg-perego-iged1086-manual.pdf`](manuals/peg-perego-iged1086-manual.pdf) (includes the **factory wiring schematic on Page 4** and **exploded parts diagram on Page 5**).
+
+### Official Stock Harness (`MEIE0041`, Page 4) vs Mod Split
+- **Single drive motor + gearbox (`SAGI9963JKTBN`, motor `SAGI9992`, 6V 60W):** Lives inside the **red rear tender** (`ASGI0168RN`) right next to the 6V battery (`IAKB0016`), wired with **`w` (white)** and **`bk` (black)** push-on spades. There is **no** motor in the front blue locomotive (`ASGI0170NLS`).
+- **Stock front control/sound board (`MEVA0024`):** Lives up front in Thomas, fed by the 4-wire `MEIE0041` harness across the hitch (`r` red/orange + `b` blue via `MEDI0005` thermal breaker going forward; `w` white + `bk` black returning to the tender motor). Connects to:
+  - `MEPU0036` (20A Go handlebar button, `r` wires)
+  - `MEPU0033` (2A Music handlebar button, `b` wires)
+  - `LAMP` (front headlight bulb, `bk` wires)
+  - `LOUDSPEAKER` (front under-handlebar speaker, `y` wires)
+
+Teardown photos in [`photos/`](../photos/) confirmed a super clean two-zone mod split:
 
 - **Inside the red rear tender (all high-current power & brains):**
   - DeWalt 18V XR pack + dock (`#1`), 20A fuse (`#2`), 30A LVC (`#3`), 5V 5A buck (`#4`), BTS7960 (`#7`), ESP32 + screw breakout (`#6`), and DFPlayer Mini (`#8`).
