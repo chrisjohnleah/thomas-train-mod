@@ -142,7 +142,7 @@ Orientation: looking down at the board from above with the **Wi-Fi PCB antenna a
   - `BTS7960 VCC` (pin 7) ← `ESP32 3V3`
   - `BTS7960 GND` (pin 8) ← `Common GND`
   - `BTS7960 R_IS` / `L_IS` (pins 5–6) — leave unconnected (`NC`).
-- **Stock Peg Perego board bypass:** Unplug or cut the two thick motor wires from the original Peg Perego control board and join them via Wago 221 connectors directly to **`BTS7960 M+` / `M–`**. That eliminates the stock 3-second startup delay completely.
+- **Stock Peg Perego board bypass (`IGED1086` tender):** On this 2006 `IGED1086` Thomas, both the 6V battery and the 550-class brushed motor live right next to each other inside the **red rear tender** (see `photos/02-tender-interior-overview.jpg` and `photos/04-motor-wires-black-white.jpg`). Unplug the two push-on spade terminals from the motor (**black** right-angle spade and **white** straight spade) and connect **`BTS7960 M+` / `M–`** directly to those two motor tabs (completely reversible, zero high-current motor power crossing the hitch, and eliminates the stock 3-second startup delay).
 - **Direction check:** During wheels-off-the-ground testing, if Forward runs Thomas backwards, swap `M+` and `M–` on the BTS7960 screw terminals (or flip `INVERT_MOTOR_POLARITY` in `firmware/include/config.h`).
 
 ### 4. DFPlayer Mini & CQRobot 3W 4Ω Speakers (`BOM #8, #9, #10, #15`)
@@ -176,13 +176,26 @@ Turning off the DeWalt dock switch alone is **not** enough: the unpowered 5V buc
 
 ---
 
+## Confirmed Physical Layout (`IGED1086`, June 2006)
+
+Teardown photos in [`photos/`](../photos/) confirmed a super clean two-zone split:
+
+- **Inside the red rear tender (all high-current power & brains):**
+  - DeWalt 18V XR pack + dock (`#1`), 20A fuse (`#2`), 30A LVC (`#3`), 5V 5A buck (`#4`), BTS7960 (`#7`), ESP32 + screw breakout (`#6`), and DFPlayer Mini (`#8`).
+  - Motor is a **550-class brushed can** (`~36mm` diameter, stepped flux ring) mounted to the white plastic gearbox right next to the battery bay — `BTS7960 M+ / M–` sits ~10 cm from the motor terminals (**black** right-angle spade & **white** straight spade).
+- **Across the hitch into the Thomas locomotive (thin low-voltage wires only):**
+  - **60mm Big Dome GO/STOP button (`#11`):** Flat black cab roof right above the handlebar (`photos/06-handlebar-buttons-cab-roof.jpg`) is an ideal, easy-reach mounting surface.
+  - **Optional stock handlebar buttons:** The two red handlebar buttons (Train+Arrow and Music notes) can also be repurposed as active-LOW ESP32 triggers if desired.
+  - **Ride-on foot pedal (`#12`):** Mounted on the footrest.
+  - **Speaker (`#9`):** Round front speaker grille right under the handlebar (single Phillips screw, `photos/05-front-speaker-grille.jpg`) — or mount inside the tender if you prefer fewer wires across the hitch.
+
+---
+
 ## Pre-wiring checks & photo checklist (`photos/`)
 
-Before final loom assembly inside Thomas, complete these checks and save reference photos in `photos/`:
-
-- [ ] **Continuity check (`BOM #6`):** Multimeter continuity confirmed for `3V3`, both `GND` pins, and `VIN` between the ESP32 DevKit pins and the screw-terminal breakout board (no shorts).
-- [ ] **Battery bay clearance:** Photo inside the Thomas battery bay confirming physical clearance for DeWalt 18V XR `2Ah` / `4Ah` / `5Ah` packs + dock (`#1`) + 30A LVC (`#3`) + 5V buck (`#4`).
-- [ ] **Motor & gearbox (`SAGI9963JKTB`):** Photo of the gearbox housing and motor can diameter (`~28mm` = 380/390, `~36mm` = 550) in case an optional 12V high-torque motor upgrade is ever needed.
-- [ ] **Motor wire colours:** Photo of the stock two motor wires before disconnecting them from the Peg Perego board so `M+` / `M–` polarity is documented.
-- [ ] **Speaker mount & handlebar routing:** Photo of the stock speaker bay and wiring path up to the handlebar/dash for the 60mm dome button (`#11`) and foot pedal (`#12`).
-- [ ] **Spare hookup wire:** Confirm spare `18AWG` twin wire is on hand for routing from the battery bay to the 60mm dome button and foot pedal.
+- [x] **Model & battery bay clearance (`IGED1086`):** Confirmed generous space inside the red rear tender once the 6V SLA brick is removed (`photos/01-model-label-iged1086.jpg`, `photos/02-tender-interior-overview.jpg`, `photos/08-tender-rear-battery-bay.jpg`).
+- [x] **Motor & gearbox check:** Confirmed **550-class brushed motor** (`~36mm` can with stepped flux ring) in the white Peg Perego tender gearbox (`photos/03-motor-gearbox-closeup.jpg`).
+- [x] **Motor wire colours:** Confirmed push-on spade terminals: **black** (right-angle spade) and **white** (straight spade) (`photos/04-motor-wires-black-white.jpg`).
+- [x] **Speaker mount & handlebar layout:** Confirmed front under-handlebar circular speaker grille (1 screw), dual red handlebar buttons, and flat black cab roof (`photos/05-front-speaker-grille.jpg`, `photos/06-handlebar-buttons-cab-roof.jpg`, `photos/07-thomas-and-tender-on-track.jpg`).
+- [ ] **Continuity check (`BOM #6`):** Multimeter continuity confirmed for `3V3`, both `GND` pins, and `VIN` between the ESP32 DevKit pins and the screw-terminal breakout board (no shorts) — *once parcels arrive*.
+- [ ] **Spare hookup wire:** Confirm spare `18AWG` twin wire is on hand for routing low-voltage signals from the red tender across the hitch to the 60mm dome button, foot pedal, and front speaker.

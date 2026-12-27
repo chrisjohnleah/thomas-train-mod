@@ -38,7 +38,7 @@ Stock 6V Peg Perego Thomas trains are fun, but they have a few frustrations:
 - [`BOM.md`](BOM.md) — Complete parts list (15 solderless Amazon UK items, ~£125 total, with optional items noted)
 - [`docs/wiring-plan.md`](docs/wiring-plan.md) — Complete 30-pin ESP-WROOM-32 + screw-terminal wiring table, GPIO rationale, divider math, and USB-C flashing safety rules
 - [`firmware/`](firmware/) — Ready-to-flash PlatformIO ESP32 firmware (`esp32dev`), mobile-first Wi-Fi web UI, and host unit tests (`train_core`)
-- `photos/` — Teardown, battery bay, motor/gearbox, and build photos *(waiting on teardown)*
+- [`photos/`](photos/) — Teardown photos of our 2006 Peg Perego `IGED1086` (tender bay, 550-class motor & black/white spades, front speaker grille, handlebar & cab roof)
 
 ---
 
@@ -60,18 +60,14 @@ Stock 6V Peg Perego Thomas trains are fun, but they have a few frustrations:
 
 ### Done & Ready to Flash
 - **Architecture & 15-part BOM ordered:** DeWalt 18V XR dock, 20A blade fuse, 30A 15.5V LVC, 5V 5A buck converter, 30-pin ESP-WROOM-32 USB-C + screw-terminal breakout, BTS7960, DFPlayer Mini, CQRobot 3W 4Ω speakers, 60mm dome buttons, foot pedal, Wagos, Dupont jumpers, and resistor kit (`BOM.md`).
+- **Teardown & fit check complete (`photos/`):** Confirmed 2006 Peg Perego **`IGED1086`** with **both battery and 550-class brushed motor inside the red rear tender** (loads of space, zero high-current motor power crossing the hitch), reversible **black/white** push-on motor spades, front under-handlebar speaker grille, and flat black cab roof for the 60mm dome button.
 - **ESP32 firmware + Wi-Fi web UI + unit tests built (`firmware/`):** Smooth motor soft-start/soft-stop & reversal dwell, circular-track speed cap & rider presets, tap-to-cruise vs foot-pedal mode switching with neutral-start interlock, DFPlayer protocol with hard sensory volume cap, 5S DeWalt battery monitor, NVS persistence, and host unit tests all ready to flash.
-- **Complete 30-pin wiring table ready (`docs/wiring-plan.md`):** Pin-by-pin GPIO map matching `firmware/include/pins.h`, `100kΩ + 15kΩ` divider math, `1kΩ` DFPlayer RX resistor & speaker series/single `4Ω` rules, and pre-power multimeter checks.
+- **Complete 30-pin wiring table ready (`docs/wiring-plan.md`):** Pin-by-pin GPIO map matching `firmware/include/pins.h`, confirmed `IGED1086` tender-mounted layout, `100kΩ + 15kΩ` divider math, `1kΩ` DFPlayer RX resistor & speaker series/single `4Ω` rules, and pre-power multimeter checks.
 
-### Waiting on Amazon Parcels
+### Waiting on Amazon Parcels (Next Up)
 - **Multimeter pre-power check:** Verify `3V3`, `GND`, and `VIN` continuity and silkscreen labels between the 30-pin ESP32 and screw-terminal breakout board.
 - **USB-C bench flash & dry run:** Flash `firmware/` over USB-C (with `VIN` disconnected), verify `Thomas-Train-Control` web UI, DFPlayer audio volume cap, and wheels-off-the-ground BTS7960 `M+`/`M–` direction check.
-
-### Waiting on Teardown & Photos (`photos/`)
-- **Battery bay clearance check:** Photo inside Thomas confirming fit for DeWalt 18V XR `2Ah`, `4Ah`, and `5Ah` packs alongside the dock, LVC, and buck converter.
-- **Motor & gearbox check (`SAGI9963JKTB`):** Photo of the gearbox housing and motor can diameter (`~28mm` = 380/390 vs `~36mm` = 550) in case an optional 12V motor upgrade is needed later.
-- **Motor wire colour check:** Photo of the stock motor leads before disconnecting them from the Peg Perego board.
-- **Speaker mount & handlebar routing:** Photo of the stock speaker bay and wire path up to the 60mm dome button and foot pedal.
+- **Tender install & hitch loom:** Mount DeWalt dock, LVC, buck, BTS7960, ESP32, and DFPlayer inside the red tender; run low-voltage dome/pedal/speaker wires forward to Thomas.
 
 ### Track Test & Tuning
 - **Cornering speed cap tuning:** Dial in circular-track speed caps and soft-start/soft-stop ramps under both 15 kg (5yo) and 40 kg (13yo) loads.
