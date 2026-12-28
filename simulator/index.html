@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🚂 Thomas 18V ESP32 — Interactive Hardware &amp; Web UI Simulator</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #131c31;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --blue: #0284c7;
+    --blue-hi: #38bdf8;
+    --green: #16a34a;
+    --green-hi: #4ade80;
+    --amber: #d97706;
+    --red: #dc2626;
+    --red-hi: #f87171;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    padding: 18px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  .topbar {
+    max-width: 1240px;
+    margin: 0 auto 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .topbar h1 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 10px; }
+  .topbar .sub { font-size: 0.84rem; color: var(--muted); }
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(340px, 430px);
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .section-title {
+    margin: 0;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  /* Track Canvas */
+  .track-stage {
+    position: relative;
+    background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .track-stage svg {
+    width: 100%;
+    max-width: 560px;
+    height: auto;
+    display: block;
+  }
+  .hud-strip {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .hud-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .hud-box .k { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
+  .hud-box .v { font-size: 1rem; font-weight: 800; margin-top: 2px; }
+  .hud-box .v.ok { color: var(--green-hi); }
+  .hud-box .v.warn { color: #fbbf24; }
+  .hud-box .v.bad { color: var(--red-hi); }
+
+  /* Physical Hardware Controls */
+  .domes-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    align-items: center;
+  }
+  .dome-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .dome-btn {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    border: 6px solid #1e293b;
+    cursor: pointer;
+    font-weight: 900;
+    font-size: 1.05rem;
+    color: #fff;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+    transition: transform 0.08s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .dome-btn:active, .dome-btn.pressed { transform: scale(0.93); }
+  .dome-green {
+    background: radial-gradient(circle at 35% 30%, #4ade80, #16a34a 60%, #14532d 100%);
+    box-shadow: 0 6px 0 #14532d, 0 0 0 2px #334155;
+  }
+  .dome-green.led-on {
+    box-shadow: 0 6px 0 #14532d, 0 0 26px 6px rgba(74, 222, 128, 0.7);
+    filter: brightness(1.18);
+  }
+  .dome-red {
+    background: radial-gradient(circle at 35% 30%, #f87171, #dc2626 60%, #7f1d1d 100%);
+    box-shadow: 0 6px 0 #7f1d1d, 0 0 0 2px #334155;
+  }
+  .dome-red.led-on {
+    box-shadow: 0 6px 0 #7f1d1d, 0 0 26px 6px rgba(248, 113, 113, 0.75);
+    filter: brightness(1.18);
+  }
+  .dome-cap { font-size: 0.78rem; color: var(--muted); text-align: center; }
+
+  .hw-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .hw-btn {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    background: var(--card);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .hw-btn:active, .hw-btn.active {
+    background: #0284c7;
+    border-color: #38bdf8;
+  }
+  .hw-btn small { font-weight: 500; font-size: 0.72rem; color: var(--muted); }
+  .hw-btn.active small { color: #e0f2fe; }
+
+  .env-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .env-col { display: flex; flex-direction: column; gap: 6px; }
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pill.selected { background: var(--blue); border-color: var(--blue-hi); }
+
+  .log-box {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+    background: #090e1a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    color: #93c5fd;
+    max-height: 112px;
+    overflow-y: auto;
+    line-height: 1.45;
+  }
+
+  /* Phone Frame (mirrors firmware/src/WebUiHtml.h 1:1) */
+  .phone-frame {
+    background: #0f172a;
+    border: 3px solid #334155;
+    border-radius: 28px;
+    padding: 14px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .phone-notch {
+    width: 110px;
+    height: 6px;
+    background: #334155;
+    border-radius: 999px;
+    margin: 0 auto 2px;
+  }
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
+  }
+  .title { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .badge {
+    font-size: 0.74rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: #334155; color: var(--text); text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .badge.go { background: var(--green); }
+  .badge.warn { background: var(--amber); color: #111827; }
+  .badge.stop { background: var(--red); }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .card h2 { margin: 0; font-size: 0.82rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .batt-row { display: flex; justify-content: space-between; align-items: baseline; }
+  .batt-val { font-size: 1.35rem; font-weight: 800; }
+  .batt-v { font-size: 0.9rem; color: var(--muted); }
+  .bar-bg { height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; width: 0%; background: var(--green); transition: width 0.2s ease; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+  .phone-frame button {
+    border: 1px solid var(--border); border-radius: 11px; padding: 11px 8px;
+    font-size: 0.88rem; font-weight: 700; cursor: pointer;
+    background: #0f172a; color: var(--text); touch-action: manipulation;
+  }
+  .phone-frame button:active { transform: scale(0.98); }
+  .phone-frame button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-go { background: var(--green) !important; border-color: #22c55e !important; font-size: 1rem !important; padding: 14px !important; }
+  .btn-go.active { background: var(--amber) !important; border-color: #f59e0b !important; color: #111827 !important; }
+  .btn-estop { background: var(--red) !important; border-color: #ef4444 !important; font-size: 1rem !important; padding: 14px !important; }
+  .btn-estop.latched { background: #2563eb !important; border-color: #60a5fa !important; }
+  .btn-seg.selected { background: var(--blue) !important; border-color: var(--blue-hi) !important; }
+  .slider-row { display: flex; flex-direction: column; gap: 3px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600; }
+  input[type=range] { width: 100%; height: 24px; accent-color: var(--blue-hi); }
+  .alert {
+    display: none; background: rgba(217, 119, 6, 0.18); border: 1px solid var(--amber);
+    color: #fde68a; border-radius: 10px; padding: 7px 9px; font-size: 0.8rem; font-weight: 600;
+  }
+  .alert.show { display: block; }
+  .alert.danger { background: rgba(220, 38, 38, 0.2); border-color: var(--red); color: #fecaca; }
+  .note { font-size: 0.74rem; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>🚂 Peg Perego IGED1086 Thomas — Live ESP32 &amp; Track Simulator</h1>
+    <div class="sub">Exact <code>train_core</code> logic (soft-start/soft-stop, 150 ms reversal dwell, sensory volume cap, 15.5V LVC) + Web Audio synth. Click any button to enable sound.</div>
+  </div>
+  <div class="pill-row">
+    <button class="pill" onclick="resetSim()">Reset Sim</button>
+    <button class="pill" id="btnMuteChug" onclick="toggleAutoChug()">Motor Hum: ON</button>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- LEFT: PHYSICAL TRAIN, TRACK & HARDWARE BUTTONS -->
+  <div class="panel">
+    <div class="section-title">
+      <span>1. Circular Track &amp; IGED1086 Physical Train</span>
+      <span id="simClock" style="font-family:monospace;">20 ms loop</span>
+    </div>
+
+    <div class="track-stage">
+      <svg viewBox="0 0 560 320" aria-label="Circular Thomas Track">
+        <!-- Floor subtle grain -->
+        <rect x="0" y="0" width="560" height="320" rx="12" fill="transparent"/>
+        <!-- Tan Peg Perego Track Ring -->
+        <ellipse cx="280" cy="160" rx="220" ry="115" fill="none" stroke="#d6c29f" stroke-width="34"/>
+        <ellipse cx="280" cy="160" rx="220" ry="115" fill="none" stroke="#9c8662" stroke-width="26" stroke-dasharray="10 14"/>
+        <ellipse cx="280" cy="160" rx="205" ry="100" fill="none" stroke="#786342" stroke-width="3"/>
+        <ellipse cx="280" cy="160" rx="235" ry="130" fill="none" stroke="#786342" stroke-width="3"/>
+
+        <!-- Center track label -->
+        <text x="280" y="148" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="700">PEG PEREGO IGED1086</text>
+        <text id="trackStatusSvg" x="280" y="168" text-anchor="middle" fill="#4ade80" font-size="15" font-weight="800">READY — PRESS GREEN GO</text>
+        <text id="trackSpeedSvg" x="280" y="188" text-anchor="middle" fill="#cbd5e1" font-size="12">0.0 mph • 0% PWM</text>
+
+        <!-- Red Tender (drives the train!) -->
+        <g id="tenderGroup" transform="translate(280,45)">
+          <rect x="-22" y="-13" width="44" height="26" rx="5" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+          <!-- Black coal + seat -->
+          <rect x="-18" y="-9" width="16" height="18" rx="3" fill="#1e293b"/>
+          <rect x="2" y="-9" width="14" height="18" rx="3" fill="#334155"/>
+          <text x="0" y="3" text-anchor="middle" fill="#fecaca" font-size="7" font-weight="800">18V</text>
+        </g>
+
+        <!-- Thomas Locomotive (blue, front) -->
+        <g id="thomasGroup" transform="translate(335,45)">
+          <!-- Headlight glow -->
+          <polygon id="headlightBeam" points="28,-6 62,-22 62,22 28,6" fill="rgba(253,224,71,0.28)" opacity="0.25"/>
+          <!-- Body -->
+          <rect x="-26" y="-14" width="52" height="28" rx="6" fill="#0284c7" stroke="#0369a1" stroke-width="2"/>
+          <!-- Red trim -->
+          <rect x="-24" y="-13" width="48" height="3" fill="#ef4444"/>
+          <rect x="-24" y="10" width="48" height="3" fill="#ef4444"/>
+          <!-- Black cab roof -->
+          <rect x="-22" y="-10" width="18" height="20" rx="2" fill="#1e293b"/>
+          <!-- Funnel & Face -->
+          <circle cx="14" cy="0" r="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+          <rect x="24" y="-9" width="5" height="18" rx="2" fill="#cbd5e1"/>
+          <text x="-4" y="4" text-anchor="middle" fill="#fde047" font-size="11" font-weight="900">1</text>
+        </g>
+      </svg>
+
+      <div class="hud-strip">
+        <div class="hud-box">
+          <div class="k">BTS7960 PWM</div>
+          <div class="v ok" id="hudPwm">0%</div>
+        </div>
+        <div class="hud-box">
+          <div class="k">Corner Grip</div>
+          <div class="v ok" id="hudGrip">Steady</div>
+        </div>
+        <div class="hud-box">
+          <div class="k">550 Motor Temp</div>
+          <div class="v ok" id="hudTemp">24°C</div>
+        </div>
+        <div class="hud-box">
+          <div class="k">30A LVC (15.5V)</div>
+          <div class="v ok" id="hudLvc">CLOSED</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span>2. Physical Cab &amp; Handlebar Controls (Click / Hold)</span>
+      <span>Active-LOW GPIOs</span>
+    </div>
+
+    <div class="domes-row">
+      <div class="dome-wrap">
+        <button id="physGreenDome" class="dome-btn dome-green">GO</button>
+        <div class="dome-cap"><strong>Green 60mm Dome</strong><br>Switch: <code>D32</code> • LED: <code>D23</code></div>
+      </div>
+      <div class="dome-wrap">
+        <button id="physRedDome" class="dome-btn dome-red">STOP</button>
+        <div class="dome-cap"><strong>Red 60mm Dome</strong><br>Switch: <code>D13</code> • LED: <code>D14</code></div>
+      </div>
+    </div>
+
+    <div class="hw-grid">
+      <button id="physMusicBtn" class="hw-btn">
+        <span>🎵 Left Handlebar Music</span>
+        <small>MEPU0033 → D21 → /mp3/0001.mp3</small>
+      </button>
+      <button id="physOrigGoBtn" class="hw-btn">
+        <span>🚂 Right Handlebar GO</span>
+        <small>MEPU0036 → parallel D32 (no 3s delay!)</small>
+      </button>
+      <button id="physPedalBtn" class="hw-btn">
+        <span>🦶 Foot Pedal (Hold)</span>
+        <small>Switch → D18 • <label style="cursor:pointer;" onclick="event.stopPropagation()"><input type="checkbox" id="chkLatchPedal"> Latch held</label></small>
+      </button>
+      <button id="physRevSwitch" class="hw-btn" onclick="togglePhysReverse()">
+        <span>🔁 Reverse Rocker: OFF</span>
+        <small>Optional Switch → D19 (150ms dwell)</small>
+      </button>
+    </div>
+
+    <div class="env-row">
+      <div class="env-col">
+        <div class="section-title"><span>Rider Weight Load</span></div>
+        <div class="pill-row">
+          <button id="rider15" class="pill selected" onclick="setRiderKg(15)">5yo Daughter (15 kg)</button>
+          <button id="rider40" class="pill" onclick="setRiderKg(40)">13yo Brother (40 kg)</button>
+        </div>
+      </div>
+      <div class="env-col">
+        <div class="section-title"><span>DeWalt 18V Pack Voltage</span><span id="lblSimBatt">19.80 V</span></div>
+        <input id="rngSimBatt" type="range" min="15.0" max="20.8" step="0.1" value="19.8" oninput="setSimBattery(+this.value)">
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span>3. Live DFPlayer UART2 &amp; Hardware Event Log</span>
+      <span style="cursor:pointer;color:#38bdf8;" onclick="clearLog()">Clear</span>
+    </div>
+    <div id="hwLog" class="log-box"></div>
+  </div>
+
+  <!-- RIGHT: EXACT PHONE WI-FI WEB APP -->
+  <div class="phone-frame">
+    <div class="phone-notch"></div>
+    <div style="text-align:center;font-size:0.72rem;color:#94a3b8;margin-top:-6px;">
+      Wi-Fi: <strong>Thomas-Train-Control</strong> • <code>http://thomas.local</code>
+    </div>
+
+    <div class="header">
+      <div class="title"><span>🚂</span><span>Thomas 18V</span></div>
+      <span id="statusBadge" class="badge">Ready</span>
+    </div>
+
+    <div id="interlockAlert" class="alert">Foot pedal is pressed — release pedal to reset neutral interlock before driving.</div>
+    <div id="lowBattAlert" class="alert danger">Low DeWalt battery (&le;16.2V). Charge pack soon before 15.5V cutoff.</div>
+
+    <div class="card">
+      <h2>DeWalt 18V Battery</h2>
+      <div class="batt-row">
+        <div class="batt-val" id="battPct">--%</div>
+        <div class="batt-v" id="battV">--.- V</div>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="battBar"></div></div>
+      <div class="note" id="dutyLine">Motor: 0% (forward) • Audio: SD ready</div>
+    </div>
+
+    <div class="card">
+      <h2>Drive &amp; Safety</h2>
+      <div class="grid2">
+        <button id="btnGo" class="btn-go" onclick="webAction('toggle_go')">Gentle Go</button>
+        <button id="btnEstop" class="btn-estop" onclick="toggleEstop()">E-STOP</button>
+      </div>
+      <div class="grid3">
+        <button id="modeGoStop" class="btn-seg" onclick="webSetMode('go_stop_domes')">Green/Red</button>
+        <button id="modeTap" class="btn-seg" onclick="webSetMode('tap_to_cruise')">Tap Toggle</button>
+        <button id="modePedal" class="btn-seg" onclick="webSetMode('foot_pedal')">Foot Pedal</button>
+      </div>
+      <div class="grid2">
+        <button id="dirFwd" class="btn-seg" onclick="webSetDir('forward')">Forward</button>
+        <button id="dirRev" class="btn-seg" onclick="webSetDir('reverse')">Reverse</button>
+      </div>
+      <div id="revLockNote" class="note" style="display:none;">Direction locked to Reverse by physical rocker switch (GPIO 19).</div>
+    </div>
+
+    <div class="card">
+      <h2>Speed, Track Cap &amp; Ramps</h2>
+      <div class="grid3">
+        <button id="preCalm" class="btn-seg" onclick="webPreset('calm')">Calm (5yo)</button>
+        <button id="preTrack" class="btn-seg" onclick="webPreset('track')">Track</button>
+        <button id="preSibling" class="btn-seg" onclick="webPreset('sibling')">Sibling (40kg)</button>
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Target Speed</span><span id="lblTarget">45%</span></div>
+        <input id="rngTarget" type="range" min="15" max="75" value="45" oninput="webSlider('targetSpeedPct', +this.value)">
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Circular Track Speed Cap (Hard Max 75%)</span><span id="lblCap">55%</span></div>
+        <input id="rngCap" type="range" min="20" max="75" value="55" oninput="webSlider('speedCapPct', +this.value)">
+      </div>
+      <div id="speedWarn" class="alert">Above 65% duty increases stock 6V motor heat and circular-track derailment risk.</div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Soft-Start Ramp</span><span id="lblStart">1000 ms</span></div>
+        <input id="rngStart" type="range" min="250" max="4000" step="50" value="1000" oninput="webSlider('softStartMs', +this.value)">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Sensory Volume &amp; Soundboard</h2>
+      <div class="slider-row">
+        <div class="slider-head"><span>Volume</span><span id="lblVol">14 / 18</span></div>
+        <input id="rngVol" type="range" min="0" max="18" value="14" oninput="webSlider('volume', +this.value)">
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Hard Sensory Max Cap</span><span id="lblMaxVol">18</span></div>
+        <input id="rngMaxVol" type="range" min="0" max="30" value="18" oninput="webSlider('sensoryMaxVolume', +this.value)">
+      </div>
+      <div class="grid3">
+        <button onclick="playTrack(1)">🎵 Thomas</button>
+        <button onclick="playTrack(2)">📢 Whistle</button>
+        <button onclick="playTrack(3)">🚂 Chuff</button>
+        <button onclick="playTrack(4)">🔔 Bell</button>
+        <button onclick="playTrack(5)">⭐ Cheer</button>
+        <button onclick="stopAudio()">⏹ Quiet</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. Web Audio Synthesizer (DFPlayer Mini 3W Speaker + Sensory Volume Cap)
+// ============================================================================
+let audioCtx = null;
+let masterGain = null;
+let motorOsc = null;
+let motorGain = null;
+let activeNodes = [];
+let autoChugEnabled = true;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new Ctx();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = volToGain(sim.volume);
+    masterGain.connect(audioCtx.destination);
+
+    // Subtle electric 550 motor + gearbox hum
+    motorOsc = audioCtx.createOscillator();
+    motorOsc.type = 'triangle';
+    motorOsc.frequency.value = 90;
+    motorGain = audioCtx.createGain();
+    motorGain.gain.value = 0;
+    motorOsc.connect(motorGain);
+    motorGain.connect(audioCtx.destination);
+    motorOsc.start();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function volToGain(vol0to30) {
+  return Math.max(0, Math.min(1, vol0to30 / 30)) * 0.42;
+}
+
+function updateMasterGain() {
+  if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(volToGain(sim.volume), audioCtx.currentTime, 0.02);
+  }
+}
+
+function stopAudioNodes() {
+  activeNodes.forEach(n => {
+    try { n.stop(); } catch (e) {}
+    try { n.disconnect(); } catch (e) {}
+  });
+  activeNodes = [];
+}
+
+function scheduleTone(freq, startOffset, dur, type = 'triangle', amp = 0.5) {
+  const now = audioCtx.currentTime + startOffset;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(amp, now + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  osc.connect(g);
+  g.connect(masterGain);
+  osc.start(now);
+  osc.stop(now + dur + 0.02);
+  activeNodes.push(osc);
+}
+
+function scheduleChuffBurst(startOffset, dur = 0.16) {
+  const sr = audioCtx.sampleRate;
+  const buf = audioCtx.createBuffer(1, Math.floor(sr * dur), sr);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * 0.055));
+  }
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  const filt = audioCtx.createBiquadFilter();
+  filt.type = 'bandpass';
+  filt.frequency.value = 950;
+  filt.Q.value = 1.4;
+  const g = audioCtx.createGain();
+  g.gain.value = 0.7;
+  src.connect(filt);
+  filt.connect(g);
+  g.connect(masterGain);
+  src.start(audioCtx.currentTime + startOffset);
+  activeNodes.push(src);
+}
+
+function synthesizeTrack(trackNum) {
+  ensureAudio();
+  stopAudioNodes();
+  updateMasterGain();
+
+  if (trackNum === 1) {
+    // Cheerful steam-train theme melody (Thomas-style upbeat bouncy motif)
+    const notes = [
+      [523.25, 0.00, 0.16], [587.33, 0.17, 0.16], [659.25, 0.34, 0.18],
+      [698.46, 0.54, 0.24], [783.99, 0.80, 0.22], [880.00, 1.04, 0.34],
+      [783.99, 1.44, 0.16], [659.25, 1.62, 0.16], [587.33, 1.80, 0.18],
+      [523.25, 2.00, 0.36], [659.25, 2.40, 0.18], [783.99, 2.60, 0.42]
+    ];
+    notes.forEach(([f, t, d]) => scheduleTone(f, t, d, 'triangle', 0.55));
+  } else if (trackNum === 2) {
+    // Classic Peep-Peep steam whistle (dual tone chord)
+    [[740, 932.3], [740, 932.3]].forEach((pair, idx) => {
+      const t0 = idx === 0 ? 0 : 0.42;
+      const dur = idx === 0 ? 0.32 : 0.55;
+      pair.forEach(f => scheduleTone(f, t0, dur, 'sine', 0.38));
+    });
+  } else if (trackNum === 3) {
+    // Steam chuff-chuff-chuff-chuff
+    for (let i = 0; i < 6; i++) scheduleChuffBurst(i * 0.22, 0.18);
+  } else if (trackNum === 4) {
+    // Brass train bell (inharmonic partials)
+    [0, 0.45, 0.90].forEach(t => {
+      scheduleTone(1046.5, t, 0.4, 'sine', 0.45);
+      scheduleTone(2093.0, t, 0.28, 'sine', 0.22);
+      scheduleTone(2793.8, t, 0.2, 'sine', 0.14);
+    });
+  } else if (trackNum === 5) {
+    // Cheerful fanfare arpeggio
+    [[523.25, 0], [659.25, 0.11], [783.99, 0.22], [1046.5, 0.34]].forEach(([f, t]) =>
+      scheduleTone(f, t, 0.32, 'triangle', 0.55)
+    );
+  }
+}
+
+function dfFrameHex(cmd, param) {
+  const hi = (param >> 8) & 0xFF;
+  const lo = param & 0xFF;
+  const sum = (0xFF + 0x06 + cmd + 0x00 + hi + lo) & 0xFFFF;
+  const cs = (0x10000 - sum) & 0xFFFF;
+  const bytes = [0x7E, 0xFF, 0x06, cmd, 0x00, hi, lo, (cs >> 8) & 0xFF, cs & 0xFF, 0xEF];
+  return bytes.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+}
+
+function logHw(msg) {
+  const el = document.getElementById('hwLog');
+  const ts = new Date().toLocaleTimeString('en-GB', { hour12: false });
+  const line = document.createElement('div');
+  line.textContent = `[${ts}] ${msg}`;
+  el.prepend(line);
+  while (el.children.length > 40) el.removeChild(el.lastChild);
+}
+function clearLog() { document.getElementById('hwLog').innerHTML = ''; }
+
+// ============================================================================
+// 2. Exact train_core Simulation State (mirrors firmware/lib/train_core/)
+// ============================================================================
+const sim = {
+  mode: 'go_stop_domes',       // 'go_stop_domes' | 'tap_to_cruise' | 'foot_pedal'
+  direction: 'forward',        // 'forward' | 'reverse'
+  motorDir: 'forward',
+  currentPermille: 0,
+  dwellElapsedMs: 0,
+  targetSpeedPct: 45,
+  speedCapPct: 55,
+  softStartMs: 1000,
+  softStopMs: 600,
+  reversalDwellMs: 150,
+  volume: 14,
+  sensoryMaxVolume: 18,
+  cruiseActive: false,
+  webGoActive: false,
+  eStop: false,
+  pedalInterlocked: false,
+  physRevSwitch: false,
+  prevPhysRevSwitch: false,
+  // Inputs
+  greenPressed: false,
+  redPressed: false,
+  pedalPressed: false,
+  // Physics / Environment
+  riderKg: 15,
+  baseBattV: 19.8,
+  liveBattV: 19.8,
+  lowBatt: false,
+  lvcOpen: false,
+  motorTempC: 24.0,
+  trackAngle: -Math.PI / 2,
+  sfxCooldownMs: 0,
+};
+
+function effectiveSpeedPct() {
+  return Math.min(sim.targetSpeedPct, sim.speedCapPct, 75);
+}
+
+function battPctFromV(v) {
+  const pts = [
+    [15.5, 0], [16.2, 5], [17.0, 15], [17.8, 30], [18.4, 45],
+    [19.0, 60], [19.6, 75], [20.2, 90], [20.8, 100]
+  ];
+  if (v <= pts[0][0]) return 0;
+  if (v >= pts[pts.length - 1][0]) return 100;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [v0, p0] = pts[i], [v1, p1] = pts[i + 1];
+    if (v >= v0 && v <= v1) return Math.round(p0 + ((v - v0) / (v1 - v0)) * (p1 - p0));
+  }
+  return 0;
+}
+
+// ============================================================================
+// 3. Control Actions (Physical + Phone Web UI)
+// ============================================================================
+function pressGreenGo(source) {
+  ensureAudio();
+  if (sim.lvcOpen) { logHw(`${source}: ignored (30A LVC open at <=15.5V)`); return; }
+  if (sim.eStop) { logHw(`${source}: ignored (E-STOP latched)`); return; }
+  if (sim.mode === 'go_stop_domes') {
+    sim.cruiseActive = true;
+    sim.webGoActive = false;
+    logHw(`${source} (D32) -> GO! Smooth soft-start (${sim.softStartMs} ms)`);
+  } else if (sim.mode === 'tap_to_cruise') {
+    const active = sim.cruiseActive || sim.webGoActive;
+    sim.cruiseActive = !active;
+    sim.webGoActive = false;
+    logHw(`${source} (D32) -> Tap-to-Cruise ${sim.cruiseActive ? 'ON' : 'OFF'}`);
+  } else {
+    sim.cruiseActive = false;
+    sim.webGoActive = false;
+    logHw(`${source} (D32) -> Calm stop (Foot Pedal mode)`);
+  }
+  renderAll();
+}
+
+function pressRedStop(source) {
+  ensureAudio();
+  sim.cruiseActive = false;
+  sim.webGoActive = false;
+  logHw(`${source} (D13) -> Gentle soft-stop (${sim.softStopMs} ms)`);
+  renderAll();
+}
+
+function playTrack(trackNum, source = 'Web UI') {
+  ensureAudio();
+  if (sim.lvcOpen) { logHw(`Audio ignored (LVC cutoff)`); return; }
+  const effVol = Math.min(sim.volume, sim.sensoryMaxVolume);
+  sim.volume = effVol;
+  logHw(`DFPlayer [${source}]: SET_VOL(${effVol}) [${dfFrameHex(0x06, effVol)}] -> PLAY /mp3/000${trackNum}.mp3 [${dfFrameHex(0x12, trackNum)}]`);
+  synthesizeTrack(trackNum);
+  renderAll();
+}
+
+function stopAudio() {
+  ensureAudio();
+  stopAudioNodes();
+  logHw(`DFPlayer: STOP [${dfFrameHex(0x16, 0)}]`);
+}
+
+function webAction(act) {
+  ensureAudio();
+  if (act === 'toggle_go') {
+    if (sim.eStop || sim.lvcOpen) return;
+    if (sim.mode === 'foot_pedal') {
+      sim.webGoActive = !sim.webGoActive;
+      sim.cruiseActive = false;
+    } else {
+      const active = sim.cruiseActive || sim.webGoActive;
+      sim.cruiseActive = !active;
+      sim.webGoActive = false;
+    }
+    logHw(`Web UI -> ${sim.cruiseActive || sim.webGoActive ? 'Gentle Go' : 'Gentle Stop'}`);
+  }
+  renderAll();
+}
+
+function toggleEstop() {
+  ensureAudio();
+  if (sim.eStop) {
+    sim.eStop = false;
+    sim.cruiseActive = false;
+    sim.webGoActive = false;
+    if (sim.mode === 'foot_pedal' && sim.pedalPressed) {
+      sim.pedalInterlocked = true;
+      logHw('Web UI -> E-STOP cleared (pedal held -> neutral interlock engaged!)');
+    } else {
+      logHw('Web UI -> E-STOP cleared (Ready)');
+    }
+  } else {
+    sim.eStop = true;
+    sim.cruiseActive = false;
+    sim.webGoActive = false;
+    sim.currentPermille = 0; // Immediate 0 ms coast disable
+    logHw('Web UI -> E-STOP! BTS7960 R_EN/L_EN LOW in 0 ms');
+  }
+  renderAll();
+}
+
+function webSetMode(m) {
+  ensureAudio();
+  if (sim.mode === m) return;
+  sim.mode = m;
+  sim.cruiseActive = false;
+  sim.webGoActive = false;
+  sim.pedalInterlocked = (m === 'foot_pedal' && sim.pedalPressed);
+  logHw(`Mode switched -> ${m}${sim.pedalInterlocked ? ' (pedal interlock active!)' : ''}`);
+  renderAll();
+}
+
+function webSetDir(d) {
+  ensureAudio();
+  if (sim.physRevSwitch) return;
+  sim.direction = d;
+  logHw(`Direction -> ${d} (reverses safely via 0% + ${sim.reversalDwellMs}ms dwell)`);
+  renderAll();
+}
+
+function webPreset(p) {
+  ensureAudio();
+  if (p === 'calm') {
+    sim.speedCapPct = 45; sim.targetSpeedPct = 40; sim.softStartMs = 1100; sim.softStopMs = 700;
+  } else if (p === 'sibling') {
+    sim.speedCapPct = 70; sim.targetSpeedPct = 65; sim.softStartMs = 1300; sim.softStopMs = 700;
+  } else {
+    sim.speedCapPct = 55; sim.targetSpeedPct = 50; sim.softStartMs = 1000; sim.softStopMs = 600;
+  }
+  logHw(`Preset -> ${p} (target ${sim.targetSpeedPct}%, cap ${sim.speedCapPct}%, soft-start ${sim.softStartMs}ms)`);
+  renderAll();
+}
+
+function webSlider(key, val) {
+  ensureAudio();
+  if (key === 'sensoryMaxVolume') {
+    sim.sensoryMaxVolume = Math.max(0, Math.min(30, val));
+    if (sim.volume > sim.sensoryMaxVolume) {
+      sim.volume = sim.sensoryMaxVolume;
+      logHw(`Sensory cap lowered -> volume clamped to ${sim.volume} [${dfFrameHex(0x06, sim.volume)}]`);
+    }
+    updateMasterGain();
+  } else if (key === 'volume') {
+    sim.volume = Math.min(val, sim.sensoryMaxVolume);
+    updateMasterGain();
+  } else {
+    sim[key] = val;
+  }
+  renderAll();
+}
+
+function togglePhysReverse() {
+  ensureAudio();
+  sim.physRevSwitch = !sim.physRevSwitch;
+  if (sim.physRevSwitch) {
+    sim.direction = 'reverse';
+  } else {
+    sim.direction = 'forward';
+  }
+  logHw(`Physical Reverse Switch (D19) -> ${sim.physRevSwitch ? 'ON (locked Reverse)' : 'OFF (Forward)'}`);
+  renderAll();
+}
+
+function setRiderKg(kg) {
+  sim.riderKg = kg;
+  document.getElementById('rider15').classList.toggle('selected', kg === 15);
+  document.getElementById('rider40').classList.toggle('selected', kg === 40);
+  logHw(`Rider load set to ${kg} kg`);
+}
+
+function setSimBattery(v) {
+  sim.baseBattV = v;
+  document.getElementById('lblSimBatt').textContent = v.toFixed(2) + ' V';
+}
+
+function toggleAutoChug() {
+  autoChugEnabled = !autoChugEnabled;
+  document.getElementById('btnMuteChug').textContent = 'Motor Hum: ' + (autoChugEnabled ? 'ON' : 'OFF');
+}
+
+function resetSim() {
+  stopAudioNodes();
+  sim.mode = 'go_stop_domes';
+  sim.direction = 'forward';
+  sim.motorDir = 'forward';
+  sim.currentPermille = 0;
+  sim.targetSpeedPct = 45;
+  sim.speedCapPct = 55;
+  sim.softStartMs = 1000;
+  sim.softStopMs = 600;
+  sim.volume = 14;
+  sim.sensoryMaxVolume = 18;
+  sim.cruiseActive = false;
+  sim.webGoActive = false;
+  sim.eStop = false;
+  sim.pedalInterlocked = false;
+  sim.physRevSwitch = false;
+  sim.baseBattV = 19.8;
+  sim.lvcOpen = false;
+  sim.lowBatt = false;
+  sim.motorTempC = 24.0;
+  document.getElementById('rngSimBatt').value = 19.8;
+  document.getElementById('lblSimBatt').textContent = '19.80 V';
+  document.getElementById('chkLatchPedal').checked = false;
+  sim.pedalPressed = false;
+  logHw('Simulator reset to factory defaults.');
+  renderAll();
+}
+
+// Wire physical button events
+const greenBtn = document.getElementById('physGreenDome');
+greenBtn.addEventListener('pointerdown', () => { sim.greenPressed = true; greenBtn.classList.add('pressed'); pressGreenGo('Green Dome'); });
+window.addEventListener('pointerup', () => {
+  sim.greenPressed = false; greenBtn.classList.remove('pressed');
+  sim.redPressed = false; redBtn.classList.remove('pressed');
+  if (!document.getElementById('chkLatchPedal').checked) {
+    sim.pedalPressed = false;
+    pedalBtn.classList.remove('active');
+  }
+});
+
+const redBtn = document.getElementById('physRedDome');
+redBtn.addEventListener('pointerdown', () => { sim.redPressed = true; redBtn.classList.add('pressed'); pressRedStop('Red Stop Dome'); });
+
+document.getElementById('physMusicBtn').addEventListener('click', () => playTrack(1, 'Left Handlebar MEPU0033'));
+document.getElementById('physOrigGoBtn').addEventListener('click', () => pressGreenGo('Right Handlebar MEPU0036'));
+
+const pedalBtn = document.getElementById('physPedalBtn');
+pedalBtn.addEventListener('pointerdown', () => {
+  ensureAudio();
+  sim.pedalPressed = true;
+  pedalBtn.classList.add('active');
+});
+document.getElementById('chkLatchPedal').addEventListener('change', (e) => {
+  sim.pedalPressed = e.target.checked;
+  pedalBtn.classList.toggle('active', sim.pedalPressed);
+});
+
+// ============================================================================
+// 4. 20 ms Control & Physics Loop (exact MotorRamp + 150ms dwell + Track SVG)
+// ============================================================================
+const DT_MS = 20;
+
+function tick20ms() {
+  const nowMs = performance.now();
+
+  // Pedal neutral-start interlock clears when pedal released
+  if (sim.pedalInterlocked && !sim.pedalPressed) {
+    sim.pedalInterlocked = false;
+    logHw('Foot pedal released -> neutral interlock cleared.');
+  }
+
+  // Simulated voltage sag under load & 30A Hardware LVC (15.5V cutoff / 17.0V re-enable)
+  const loadFactor = (sim.currentPermille / 1000) * (sim.riderKg === 40 ? 0.55 : 0.22);
+  sim.liveBattV = Math.max(0, sim.baseBattV - loadFactor);
+  if (!sim.lvcOpen && sim.liveBattV <= 15.5) {
+    sim.lvcOpen = true;
+    sim.cruiseActive = false;
+    sim.webGoActive = false;
+    sim.currentPermille = 0;
+    stopAudioNodes();
+    logHw('30A Hardware LVC TRIPPED (<=15.5V)! Power cut to protect DeWalt pack.');
+  } else if (sim.lvcOpen && sim.baseBattV >= 17.0) {
+    sim.lvcOpen = false;
+    logHw('30A Hardware LVC re-closed (>=17.0V).');
+  }
+
+  // Low battery hysteresis (<=16.2V warn, >=16.6V clear)
+  if (!sim.lowBatt && sim.liveBattV <= 16.2) sim.lowBatt = true;
+  else if (sim.lowBatt && sim.liveBattV >= 16.6) sim.lowBatt = false;
+
+  // Determine target permille
+  let shouldDrive = false;
+  if (!sim.eStop && !sim.lvcOpen) {
+    if (sim.mode === 'foot_pedal') {
+      shouldDrive = (sim.pedalPressed && !sim.pedalInterlocked) || sim.webGoActive;
+    } else {
+      shouldDrive = sim.cruiseActive || sim.webGoActive;
+    }
+  }
+  const targetPermille = shouldDrive ? effectiveSpeedPct() * 10 : 0;
+
+  // Exact MotorRamp update with 150ms reversal dwell
+  if (sim.eStop || sim.lvcOpen) {
+    sim.currentPermille = 0;
+    sim.dwellElapsedMs = 0;
+  } else if (sim.direction !== sim.motorDir) {
+    if (sim.currentPermille > 0) {
+      const stepDown = Math.max(1, Math.floor((1000 * DT_MS) / sim.softStopMs));
+      sim.currentPermille = Math.max(0, sim.currentPermille - stepDown);
+      sim.dwellElapsedMs = 0;
+    } else {
+      sim.dwellElapsedMs += DT_MS;
+      if (sim.dwellElapsedMs >= sim.reversalDwellMs) {
+        sim.motorDir = sim.direction;
+        sim.dwellElapsedMs = 0;
+      }
+    }
+  } else {
+    sim.dwellElapsedMs = 0;
+    if (targetPermille > sim.currentPermille) {
+      const stepUp = Math.max(1, Math.floor((1000 * DT_MS) / sim.softStartMs));
+      sim.currentPermille = Math.min(targetPermille, sim.currentPermille + stepUp);
+    } else if (targetPermille < sim.currentPermille) {
+      const stepDown = Math.max(1, Math.floor((1000 * DT_MS) / sim.softStopMs));
+      sim.currentPermille = Math.max(targetPermille, sim.currentPermille - stepDown);
+    }
+  }
+
+  // Motor thermal model (550 can warms faster at 40kg + high duty)
+  const duty = sim.currentPermille / 1000;
+  const targetTemp = 24 + duty * duty * (sim.riderKg === 40 ? 68 : 26);
+  sim.motorTempC += (targetTemp - sim.motorTempC) * 0.008;
+
+  // Move Thomas + Red Tender along the ellipse track
+  const loadSlowdown = sim.riderKg === 40 ? 0.82 : 1.0;
+  const dirSign = sim.motorDir === 'reverse' ? -1 : 1;
+  const angularSpeed = duty * 0.036 * loadSlowdown * dirSign; // rad per 20ms
+  sim.trackAngle += angularSpeed;
+
+  // Update motor hum synth
+  if (motorGain && motorOsc && audioCtx) {
+    const humVol = (autoChugEnabled && duty > 0.01 && !sim.lvcOpen) ? duty * 0.065 : 0;
+    motorGain.gain.setTargetAtTime(humVol, audioCtx.currentTime, 0.04);
+    motorOsc.frequency.setTargetAtTime(75 + duty * 165, audioCtx.currentTime, 0.04);
+  }
+
+  updateTrackVisuals(nowMs);
+  renderAll(nowMs);
+}
+
+function ellipsePoint(theta) {
+  const cx = 280, cy = 160, rx = 220, ry = 115;
+  const x = cx + rx * Math.cos(theta);
+  const y = cy + ry * Math.sin(theta);
+  const dx = -rx * Math.sin(theta);
+  const dy = ry * Math.cos(theta);
+  const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return { x, y, deg };
+}
+
+function updateTrackVisuals(nowMs) {
+  const dutyPct = Math.round(sim.currentPermille / 10);
+  const wobble = dutyPct > 65 ? Math.sin(nowMs / 45) * ((dutyPct - 65) * 0.45) : 0;
+
+  const front = ellipsePoint(sim.trackAngle);
+  const rear = ellipsePoint(sim.trackAngle - 0.30);
+
+  document.getElementById('thomasGroup').setAttribute(
+    'transform', `translate(${front.x.toFixed(1)},${front.y.toFixed(1)}) rotate(${(front.deg + wobble).toFixed(1)})`
+  );
+  document.getElementById('tenderGroup').setAttribute(
+    'transform', `translate(${rear.x.toFixed(1)},${rear.y.toFixed(1)}) rotate(${(rear.deg + wobble * 0.7).toFixed(1)})`
+  );
+  document.getElementById('headlightBeam').setAttribute('opacity', sim.lvcOpen ? '0' : (dutyPct > 0 ? '0.65' : '0.2'));
+
+  const mph = ((sim.currentPermille / 1000) * (sim.riderKg === 40 ? 3.4 : 4.2)).toFixed(1);
+  document.getElementById('trackSpeedSvg').textContent = `${mph} mph • ${dutyPct}% PWM (${sim.motorDir})`;
+
+  const st = document.getElementById('trackStatusSvg');
+  if (sim.lvcOpen) { st.textContent = '30A LVC CUTOFF (<=15.5V)'; st.setAttribute('fill', '#f87171'); }
+  else if (sim.eStop) { st.textContent = 'E-STOP ACTIVE'; st.setAttribute('fill', '#f87171'); }
+  else if (dutyPct > 0) { st.textContent = sim.motorDir === 'reverse' ? 'REVERSING SMOOTHLY' : 'CRUISING ON TRACK'; st.setAttribute('fill', '#4ade80'); }
+  else if (sim.pedalInterlocked) { st.textContent = 'RELEASE FOOT PEDAL'; st.setAttribute('fill', '#fbbf24'); }
+  else { st.textContent = 'READY — PRESS GREEN GO'; st.setAttribute('fill', '#38bdf8'); }
+
+  // Dome LED states (exact TrainController logic)
+  const alertActive = sim.eStop || sim.pedalInterlocked || sim.lowBatt;
+  const blink = Math.floor(nowMs / 180) % 2 === 0;
+  const pulse = (nowMs % 1400) < 700;
+
+  let greenLed = false;
+  if (!sim.lvcOpen) {
+    if (sim.currentPermille > 0) greenLed = true;
+    else if (alertActive) greenLed = blink;
+    else if (sim.mode === 'go_stop_domes' || sim.mode === 'tap_to_cruise') greenLed = pulse;
+  }
+  let redLed = false;
+  if (!sim.lvcOpen) {
+    if (alertActive) redLed = blink;
+    else if (sim.currentPermille > 0) redLed = true;
+  }
+  greenBtn.classList.toggle('led-on', greenLed);
+  redBtn.classList.toggle('led-on', redLed);
+
+  // HUD
+  const hudPwm = document.getElementById('hudPwm');
+  hudPwm.textContent = `${dutyPct}%`;
+  hudPwm.className = 'v ' + (dutyPct > 65 ? 'warn' : 'ok');
+
+  const hudGrip = document.getElementById('hudGrip');
+  if (dutyPct > 70) { hudGrip.textContent = 'Derail Risk!'; hudGrip.className = 'v bad'; }
+  else if (dutyPct > 62) { hudGrip.textContent = 'Fast Bends'; hudGrip.className = 'v warn'; }
+  else { hudGrip.textContent = 'Steady'; hudGrip.className = 'v ok'; }
+
+  const hudTemp = document.getElementById('hudTemp');
+  hudTemp.textContent = `${Math.round(sim.motorTempC)}°C`;
+  hudTemp.className = 'v ' + (sim.motorTempC > 60 ? 'bad' : sim.motorTempC > 45 ? 'warn' : 'ok');
+
+  const hudLvc = document.getElementById('hudLvc');
+  hudLvc.textContent = sim.lvcOpen ? 'OPEN (CUT)' : 'CLOSED';
+  hudLvc.className = 'v ' + (sim.lvcOpen ? 'bad' : 'ok');
+}
+
+function renderAll() {
+  const dutyPct = Math.round(sim.currentPermille / 10);
+  const driving = sim.currentPermille > 0;
+  const badge = document.getElementById('statusBadge');
+  if (sim.lvcOpen) { badge.textContent = 'POWER OFF'; badge.className = 'badge stop'; }
+  else if (sim.eStop) { badge.textContent = 'E-STOP'; badge.className = 'badge stop'; }
+  else if (sim.pedalInterlocked) { badge.textContent = 'Pedal Locked'; badge.className = 'badge warn'; }
+  else if (driving) { badge.textContent = 'Driving ' + dutyPct + '%'; badge.className = 'badge go'; }
+  else { badge.textContent = 'Ready'; badge.className = 'badge'; }
+
+  document.getElementById('interlockAlert').classList.toggle('show', sim.pedalInterlocked);
+  document.getElementById('lowBattAlert').classList.toggle('show', sim.lowBatt);
+
+  const pct = battPctFromV(sim.liveBattV);
+  document.getElementById('battPct').textContent = sim.lvcOpen ? '0% (LVC)' : (pct + '%');
+  document.getElementById('battV').textContent = sim.liveBattV.toFixed(2) + ' V';
+  const bar = document.getElementById('battBar');
+  bar.style.width = (sim.lvcOpen ? 0 : pct) + '%';
+  bar.style.background = sim.lowBatt ? 'var(--red)' : (pct < 30 ? 'var(--amber)' : 'var(--green)');
+
+  document.getElementById('dutyLine').textContent =
+    `Motor: ${dutyPct}% (${sim.direction}) • Audio: SD ready`;
+
+  const btnGo = document.getElementById('btnGo');
+  btnGo.disabled = sim.eStop || sim.lvcOpen;
+  btnGo.textContent = driving ? 'Gentle Stop' : 'Gentle Go';
+  btnGo.classList.toggle('active', driving);
+
+  const btnEstop = document.getElementById('btnEstop');
+  btnEstop.textContent = sim.eStop ? 'Resume (Clear E-Stop)' : 'E-STOP';
+  btnEstop.classList.toggle('latched', sim.eStop);
+
+  document.getElementById('modeGoStop').classList.toggle('selected', sim.mode === 'go_stop_domes');
+  document.getElementById('modeTap').classList.toggle('selected', sim.mode === 'tap_to_cruise');
+  document.getElementById('modePedal').classList.toggle('selected', sim.mode === 'foot_pedal');
+
+  document.getElementById('dirFwd').classList.toggle('selected', sim.direction === 'forward');
+  document.getElementById('dirRev').classList.toggle('selected', sim.direction === 'reverse');
+  document.getElementById('dirFwd').disabled = sim.physRevSwitch;
+  document.getElementById('dirRev').disabled = sim.physRevSwitch;
+  document.getElementById('revLockNote').style.display = sim.physRevSwitch ? 'block' : 'none';
+
+  const revBtn = document.getElementById('physRevSwitch');
+  revBtn.classList.toggle('active', sim.physRevSwitch);
+  revBtn.querySelector('span').textContent = '🔁 Reverse Rocker: ' + (sim.physRevSwitch ? 'ON' : 'OFF');
+
+  document.getElementById('preCalm').classList.toggle('selected', sim.speedCapPct === 45 && sim.targetSpeedPct === 40);
+  document.getElementById('preTrack').classList.toggle('selected', sim.speedCapPct === 55 && sim.targetSpeedPct === 50);
+  document.getElementById('preSibling').classList.toggle('selected', sim.speedCapPct === 70 && sim.targetSpeedPct === 65);
+
+  document.getElementById('rngTarget').value = sim.targetSpeedPct;
+  document.getElementById('lblTarget').textContent = sim.targetSpeedPct + '%';
+  document.getElementById('rngCap').value = sim.speedCapPct;
+  document.getElementById('lblCap').textContent = sim.speedCapPct + '%';
+  document.getElementById('speedWarn').classList.toggle('show', sim.targetSpeedPct > 65 || sim.speedCapPct > 65);
+  document.getElementById('rngStart').value = sim.softStartMs;
+  document.getElementById('lblStart').textContent = sim.softStartMs + ' ms';
+
+  document.getElementById('rngVol').max = sim.sensoryMaxVolume;
+  document.getElementById('rngVol').value = sim.volume;
+  document.getElementById('lblVol').textContent = `${sim.volume} / ${sim.sensoryMaxVolume}`;
+  document.getElementById('rngMaxVol').value = sim.sensoryMaxVolume;
+  document.getElementById('lblMaxVol').textContent = sim.sensoryMaxVolume;
+}
+
+logHw('Simulator booted safely (motor disabled, mode=go_stop_domes, vol=14/18).');
+renderAll();
+setInterval(tick20ms, DT_MS);
+</script>
+</body>
+</html>
