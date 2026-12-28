@@ -62,15 +62,15 @@ Stock 6V Peg Perego Thomas trains are fun, but they have a few frustrations:
 ## Build log & Project Roadmap
 
 ### Done & Ready to Flash
-- **Architecture & 15-part BOM ordered:** DeWalt 18V XR dock, 20A blade fuse, 30A 15.5V LVC, 5V 5A buck converter, 30-pin ESP-WROOM-32 USB-C + screw-terminal breakout, BTS7960, DFPlayer Mini, CQRobot 3W 4Ω speakers, 60mm dome buttons, foot pedal, Wagos, Dupont jumpers, and resistor kit (`BOM.md`).
-- **Teardown & fit check complete (`photos/`):** Confirmed 2006 Peg Perego **`IGED1086`** with **both battery and 550-class brushed motor inside the red rear tender** (loads of space, zero high-current motor power crossing the hitch), reversible **black/white** push-on motor spades, front under-handlebar speaker grille, and flat black cab roof for the 60mm dome button.
-- **ESP32 firmware + Wi-Fi web UI + unit tests built (`firmware/`):** Smooth motor soft-start/soft-stop & reversal dwell, circular-track speed cap & rider presets, tap-to-cruise vs foot-pedal mode switching with neutral-start interlock, DFPlayer protocol with hard sensory volume cap, 5S DeWalt battery monitor, NVS persistence, and host unit tests all ready to flash.
-- **Complete 30-pin wiring table ready (`docs/wiring-plan.md`):** Pin-by-pin GPIO map matching `firmware/include/pins.h`, confirmed `IGED1086` tender-mounted layout, `100kΩ + 15kΩ` divider math, `1kΩ` DFPlayer RX resistor & speaker series/single `4Ω` rules, and pre-power multimeter checks.
+- **Architecture & 15-part BOM delivered:** All 15 Amazon UK items have arrived — DeWalt 18V XR dock, 20A blade fuse, 30A 15.5V LVC, 5V 5A buck converter, 30-pin ESP-WROOM-32 USB-C + screw-terminal breakout, BTS7960, DFPlayer Mini, CQRobot 3W 4Ω speakers, 60mm dome buttons, foot pedal, Wagos, Dupont jumpers, and resistor kit (`BOM.md`).
+- **Teardown & fit check complete (`photos/`):** Confirmed 2006 Peg Perego **`IGED1086`** with **both battery and 550-class brushed motor inside the red rear tender** (loads of space, zero high-current motor power crossing the hitch), reversible **black/white** push-on motor spades, front under-handlebar speaker grille, and flat black cab roof for the 60mm dome buttons.
+- **ESP32 firmware + Wi-Fi web UI + unit tests + browser simulator built (`firmware/`, `simulator/`):** Smooth motor soft-start/soft-stop & reversal dwell, circular-track speed cap & rider presets, `Green/Red Domes` (default) / `Tap Toggle` / `Foot Pedal` modes with neutral-start interlock, DFPlayer protocol with hard sensory volume cap, 5S DeWalt battery monitor, NVS persistence, 24/24 unit tests, and interactive browser simulator all ready.
+- **Complete 30-pin wiring table ready (`docs/wiring-plan.md`):** Pin-by-pin GPIO map matching `firmware/include/pins.h`, confirmed `IGED1086` tender-mounted layout, official manual PDF (`docs/manuals/peg-perego-iged1086-manual.pdf`), `100kΩ + 15kΩ` divider math, `1kΩ` DFPlayer RX resistor & speaker rules, and pre-power multimeter checks.
 
-### Waiting on Amazon Parcels (Next Up)
+### Bench Prep & Flashing (Parcels Here — Next Up)
 - **Multimeter pre-power check:** Verify `3V3`, `GND`, and `VIN` continuity and silkscreen labels between the 30-pin ESP32 and screw-terminal breakout board.
-- **USB-C bench flash & dry run:** Flash `firmware/` over USB-C (with `VIN` disconnected), verify `Thomas-Train-Control` web UI, DFPlayer audio volume cap, and wheels-off-the-ground BTS7960 `M+`/`M–` direction check.
-- **Tender install & hitch loom:** Mount DeWalt dock, LVC, buck, BTS7960, ESP32, and DFPlayer inside the red tender; run low-voltage dome/pedal/speaker wires forward to Thomas.
+- **USB-C bench flash & dry run (no train needed yet!):** Flash `firmware/` over USB-C (with `VIN` disconnected), connect from a phone to `Thomas-Train-Control`, and bench-test the Green/Red domes, microSD MP3s, and speaker volume cap on the desk.
+- **Tender install & hitch loom (when Thomas is off-duty):** Mount DeWalt dock, LVC, buck, BTS7960, ESP32, and DFPlayer inside the red tender; run low-voltage dome/pedal/speaker wires forward to Thomas and do a wheels-off-the-ground direction check.
 
 ### Track Test & Tuning
 - **Cornering speed cap tuning:** Dial in circular-track speed caps and soft-start/soft-stop ramps under both 15 kg (5yo) and 40 kg (13yo) loads.
