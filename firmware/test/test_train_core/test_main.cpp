@@ -104,11 +104,13 @@ constexpr bool isAdc1Pin(uint8_t gpio) {
 constexpr uint8_t kAllAssignedPins[] = {
     PIN_BATT_ADC,
     PIN_BTN_DOME,
+    PIN_BTN_STOP,
     PIN_MOTOR_LEN,
     PIN_MOTOR_RPWM,
     PIN_MOTOR_LPWM,
     PIN_MOTOR_REN,
     PIN_LED_DOME,
+    PIN_LED_STOP,
     PIN_BTN_SFX2,
     PIN_BTN_SFX1,
     PIN_SW_REVERSE,
@@ -121,6 +123,7 @@ constexpr uint8_t kAllAssignedPins[] = {
 
 constexpr uint8_t kPullupInputPins[] = {
     PIN_BTN_DOME,
+    PIN_BTN_STOP,
     PIN_BTN_SFX1,
     PIN_BTN_SFX2,
     PIN_BTN_SFX3,
@@ -134,6 +137,7 @@ constexpr uint8_t kOutputPins[] = {
     PIN_MOTOR_LPWM,
     PIN_MOTOR_REN,
     PIN_LED_DOME,
+    PIN_LED_STOP,
     PIN_DFPLAYER_TX,
     PIN_LED_STATUS,
 };
@@ -396,8 +400,81 @@ void testControllerPedalNeutralStartInterlock() {
     }
 }
 
+void testControllerGoStopDomesMode() {
+    TrainController ctrl;
+    EXPECT_TRUE(ctrl.mode() == DriveMode::GoStopDomes);
+
+    InputPins pins{};
+    ctrl.initInputs(pins);
+
+    // Idle in GoStopDomes: Green LED pulses, Red Stop LED off
+    const auto idleTick = ctrl.tick(20, pins);
+    EXPECT_TRUE(idleTick.domeLed == DomeLedState::SlowPulse);
+    EXPECT_TRUE(idleTick.stopLed == DomeLedState::Off);
+    EXPECT_EQ(idleTick.pwmPermille, 0u);
+
+    // Press Green GO dome -> cruises smoothly; both Green & Red LEDs solid ON
+    pins.domePressed = true;
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    const auto goTick = ctrl.tick(20, pins);
+    EXPECT_TRUE(ctrl.isCruiseActive());
+    EXPECT_TRUE(goTick.pwmPermille > 0u);
+    EXPECT_TRUE(goTick.domeLed == DomeLedState::SolidOn);
+    EXPECT_TRUE(goTick.stopLed == DomeLedState::SolidOn);
+
+    // Release and press Green GO again while driving -> stays cruising (idempotent GO!)
+    pins.domePressed = false;
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    pins.domePressed = true;
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    EXPECT_TRUE(ctrl.isCruiseActive());
+    EXPECT_TRUE(ctrl.currentPermille() > 0u);
+
+    // Press Red STOP dome -> gently stops cruise
+    pins.domePressed = false;
+    pins.stopPressed = true;
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    EXPECT_FALSE(ctrl.isCruiseActive());
+    EXPECT_TRUE(ctrl.isStopPressed());
+
+    // Simultaneous Green GO + Red STOP edge -> STOP wins
+    pins.stopPressed = false;
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    pins.domePressed = true;
+    pins.stopPressed = true;
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    EXPECT_FALSE(ctrl.isCruiseActive());
+
+    // Red STOP also stops cruise in TapToCruise mode
+    ctrl.setMode(DriveMode::TapToCruise);
+    ctrl.setCruiseGo(true);
+    EXPECT_TRUE(ctrl.isCruiseActive());
+    pins.domePressed = false;
+    pins.stopPressed = false;
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    pins.stopPressed = true;
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    ctrl.tick(20, pins);
+    EXPECT_FALSE(ctrl.isCruiseActive());
+}
+
 void testControllerTapToCruiseAndFootPedalModes() {
     TrainController ctrl;
+    ctrl.setMode(DriveMode::TapToCruise);
     InputPins pins{};
     ctrl.initInputs(pins);
 
@@ -705,6 +782,19 @@ void testControlParserValidPayloads() {
         EXPECT_TRUE(res.command.volume == 16);
         EXPECT_TRUE(res.command.sensoryMaxVolume == 20);
         EXPECT_TRUE(res.command.track == uint16_t{3});
+    }
+
+    // All drive mode variants
+    {
+        const auto m1 = ControlParser::parse(R"({"mode":"go_stop_domes"})");
+        EXPECT_TRUE(m1.ok);
+        EXPECT_TRUE(m1.command.mode == DriveMode::GoStopDomes);
+        const auto m2 = ControlParser::parse(R"({"mode":"tap_to_cruise"})");
+        EXPECT_TRUE(m2.ok);
+        EXPECT_TRUE(m2.command.mode == DriveMode::TapToCruise);
+        const auto m3 = ControlParser::parse(R"({"mode":"foot_pedal"})");
+        EXPECT_TRUE(m3.ok);
+        EXPECT_TRUE(m3.command.mode == DriveMode::FootPedal);
     }
 
     // All action enum variants
@@ -1016,6 +1106,7 @@ void testGpioUniquenessAndWebUiControls() {
         "rngStart",
         "rngVol",
         "rngMaxVol",
+        "modeGoStop",
         "modeTap",
         "modePedal",
         "preCalm",
@@ -1041,6 +1132,7 @@ int main() {
 
     runTest("TrainController boot debouncer suppresses false edge", testControllerBootDebounceSuppressesFalseEdge);
     runTest("TrainController pedal neutral-start interlock", testControllerPedalNeutralStartInterlock);
+    runTest("TrainController green GO and red STOP domes mode", testControllerGoStopDomesMode);
     runTest("TrainController tap-to-cruise and foot-pedal modes", testControllerTapToCruiseAndFootPedalModes);
     runTest("TrainController physical reverse switch and reversal safety", testControllerPhysicalReverseSwitchAndReversalSafety);
     runTest("TrainController speed cap and rider presets", testControllerSpeedCapAndRiderPresets);

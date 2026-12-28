@@ -111,8 +111,9 @@ static const char WEB_UI_HTML[] PROGMEM = R"HTML(<!DOCTYPE html>
       <button id="btnGo" class="btn-go" onclick="sendCtrl({action:'toggle_go'})">Gentle Go</button>
       <button id="btnEstop" class="btn-estop" onclick="toggleEstop()">E-STOP</button>
     </div>
-    <div class="grid2">
-      <button id="modeTap" class="btn-seg" onclick="sendCtrl({mode:'tap_to_cruise'})">Tap-to-Cruise</button>
+    <div class="grid3">
+      <button id="modeGoStop" class="btn-seg" onclick="sendCtrl({mode:'go_stop_domes'})">Green/Red</button>
+      <button id="modeTap" class="btn-seg" onclick="sendCtrl({mode:'tap_to_cruise'})">Tap Toggle</button>
       <button id="modePedal" class="btn-seg" onclick="sendCtrl({mode:'foot_pedal'})">Foot Pedal</button>
     </div>
     <div class="grid2">
@@ -165,10 +166,10 @@ static const char WEB_UI_HTML[] PROGMEM = R"HTML(<!DOCTYPE html>
              onchange="sendCtrl({sensoryMaxVolume: +this.value})">
     </div>
     <div class="grid3">
-      <button onclick="sendCtrl({track:1})">&#128227; Whistle</button>
-      <button onclick="sendCtrl({track:2})">&#128642; Chuff</button>
-      <button onclick="sendCtrl({track:3})">&#128276; Bell</button>
-      <button onclick="sendCtrl({track:4})">&#127925; Theme</button>
+      <button onclick="sendCtrl({track:1})">&#127925; Thomas</button>
+      <button onclick="sendCtrl({track:2})">&#128227; Whistle</button>
+      <button onclick="sendCtrl({track:3})">&#128642; Chuff</button>
+      <button onclick="sendCtrl({track:4})">&#128276; Bell</button>
       <button onclick="sendCtrl({track:5})">&#11088; Cheer</button>
       <button onclick="sendCtrl({action:'stop_audio'})">&#9209; Quiet</button>
     </div>
@@ -253,6 +254,7 @@ function render(s) {
   btnEstop.textContent = s.eStop ? 'Resume (Clear E-Stop)' : 'E-STOP';
   btnEstop.classList.toggle('latched', !!s.eStop);
 
+  document.getElementById('modeGoStop').classList.toggle('selected', s.mode === 'go_stop_domes');
   document.getElementById('modeTap').classList.toggle('selected', s.mode === 'tap_to_cruise');
   document.getElementById('modePedal').classList.toggle('selected', s.mode === 'foot_pedal');
 

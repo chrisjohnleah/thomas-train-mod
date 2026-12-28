@@ -18,6 +18,7 @@ enum class DomeLedState : uint8_t {
 
 struct InputPins {
     bool domePressed = false;
+    bool stopPressed = false;
     bool pedalPressed = false;
     bool reverseSwitchOn = false;
     bool sfx1Pressed = false;
@@ -40,6 +41,7 @@ struct TickResult {
     Direction direction = Direction::Forward;
     bool motorEnable = false;
     DomeLedState domeLed = DomeLedState::SlowPulse;
+    DomeLedState stopLed = DomeLedState::Off;
     uint16_t triggeredSfxTrack = 0; // 0 = none, 1..3 = physical SFX button
 };
 
@@ -106,6 +108,7 @@ public:
     bool isPedalInterlocked() const { return pedalInterlocked_; }
     bool isPhysicalReverseLocked() const { return physicalReverseLocked_; }
     bool isDomePressed() const { return domeDebouncer_.stableState; }
+    bool isStopPressed() const { return stopDebouncer_.stableState; }
     bool isPedalPressed() const { return pedalDebouncer_.stableState; }
 
     MotorRamp& ramp() { return ramp_; }
@@ -113,7 +116,7 @@ public:
 
 private:
     MotorRamp ramp_;
-    DriveMode mode_ = DriveMode::TapToCruise;
+    DriveMode mode_ = DriveMode::GoStopDomes;
     Direction direction_ = Direction::Forward;
 
     uint8_t speedCapPct_ = kDefaultSpeedCapPct;
@@ -128,6 +131,7 @@ private:
     uint32_t sfxCooldownRemainingMs_ = 0;
 
     DebouncedInput domeDebouncer_{};
+    DebouncedInput stopDebouncer_{};
     DebouncedInput pedalDebouncer_{};
     DebouncedInput reverseDebouncer_{};
     DebouncedInput sfx1Debouncer_{};

@@ -380,7 +380,9 @@ ControlParseResult ControlParser::parse(const std::string& jsonBody) {
             if (!reader.parseString(val, result.error)) {
                 return result;
             }
-            if (val == "tap_to_cruise") {
+            if (val == "go_stop_domes") {
+                result.command.mode = DriveMode::GoStopDomes;
+            } else if (val == "tap_to_cruise") {
                 result.command.mode = DriveMode::TapToCruise;
             } else if (val == "foot_pedal") {
                 result.command.mode = DriveMode::FootPedal;
@@ -483,7 +485,13 @@ ControlParseResult ControlParser::parse(const std::string& jsonBody) {
 }
 
 const char* driveModeToString(DriveMode mode) {
-    return mode == DriveMode::FootPedal ? "foot_pedal" : "tap_to_cruise";
+    switch (mode) {
+        case DriveMode::FootPedal: return "foot_pedal";
+        case DriveMode::TapToCruise: return "tap_to_cruise";
+        case DriveMode::GoStopDomes:
+        default:
+            return "go_stop_domes";
+    }
 }
 
 const char* directionToString(Direction dir) {

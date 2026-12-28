@@ -45,6 +45,7 @@ TrainController::TrainController() = default;
 
 void TrainController::initInputs(const InputPins& bootPins) {
     domeDebouncer_.init(bootPins.domePressed);
+    stopDebouncer_.init(bootPins.stopPressed);
     pedalDebouncer_.init(bootPins.pedalPressed);
     reverseDebouncer_.init(bootPins.reverseSwitchOn);
     sfx1Debouncer_.init(bootPins.sfx1Pressed);
@@ -147,7 +148,7 @@ void TrainController::setCruiseGo(bool go) {
     if (ramp_.isEmergencyStopped()) {
         return;
     }
-    if (mode_ == DriveMode::TapToCruise) {
+    if (mode_ == DriveMode::GoStopDomes || mode_ == DriveMode::TapToCruise) {
         cruiseActive_ = true;
     } else {
         webGoActive_ = true;
@@ -158,7 +159,7 @@ void TrainController::toggleGo() {
     if (ramp_.isEmergencyStopped()) {
         return;
     }
-    if (mode_ == DriveMode::TapToCruise) {
+    if (mode_ == DriveMode::GoStopDomes || mode_ == DriveMode::TapToCruise) {
         const bool active = cruiseActive_ || webGoActive_;
         cruiseActive_ = !active;
         webGoActive_ = false;
@@ -189,6 +190,7 @@ uint8_t TrainController::effectiveSpeedPct() const {
 
 TickResult TrainController::tick(uint32_t dtMs, const InputPins& rawPins, bool lowBattery) {
     domeDebouncer_.update(rawPins.domePressed, dtMs, kDebounceMs);
+    stopDebouncer_.update(rawPins.stopPressed, dtMs, kDebounceMs);
     pedalDebouncer_.update(rawPins.pedalPressed, dtMs, kDebounceMs);
     reverseDebouncer_.update(rawPins.reverseSwitchOn, dtMs, kDebounceMs);
     sfx1Debouncer_.update(rawPins.sfx1Pressed, dtMs, kDebounceMs);
@@ -213,8 +215,16 @@ TickResult TrainController::tick(uint32_t dtMs, const InputPins& rawPins, bool l
         webGoActive_ = false;
         pwmPermille = ramp_.update(dtMs, 0, direction_);
     } else {
-        if (domeDebouncer_.justPressed) {
-            if (mode_ == DriveMode::TapToCruise) {
+        // Dedicated Red STOP button always wins and works in every drive mode.
+        if (stopDebouncer_.justPressed) {
+            cruiseActive_ = false;
+            webGoActive_ = false;
+        } else if (domeDebouncer_.justPressed) {
+            if (mode_ == DriveMode::GoStopDomes) {
+                // Dedicated Green GO dome (or parallel handlebar GO): idempotent GO.
+                cruiseActive_ = true;
+                webGoActive_ = false;
+            } else if (mode_ == DriveMode::TapToCruise) {
                 const bool currentlyActive = cruiseActive_ || webGoActive_;
                 cruiseActive_ = !currentlyActive;
                 webGoActive_ = false;
@@ -226,7 +236,7 @@ TickResult TrainController::tick(uint32_t dtMs, const InputPins& rawPins, bool l
         }
 
         bool shouldDrive = false;
-        if (mode_ == DriveMode::TapToCruise) {
+        if (mode_ == DriveMode::GoStopDomes || mode_ == DriveMode::TapToCruise) {
             shouldDrive = cruiseActive_ || webGoActive_;
         } else {
             const bool pedalGo = pedalDebouncer_.stableState && !pedalInterlocked_;
@@ -239,16 +249,26 @@ TickResult TrainController::tick(uint32_t dtMs, const InputPins& rawPins, bool l
     }
 
     const bool motorEnable = !ramp_.isEmergencyStopped() && (pwmPermille > 0);
+    const bool alertActive = ramp_.isEmergencyStopped() || pedalInterlocked_ || lowBattery;
 
     DomeLedState ledState = DomeLedState::Off;
     if (pwmPermille > 0) {
         ledState = DomeLedState::SolidOn;
-    } else if (ramp_.isEmergencyStopped() || pedalInterlocked_ || lowBattery) {
+    } else if (alertActive) {
         ledState = DomeLedState::FastAlertBlink;
-    } else if (mode_ == DriveMode::TapToCruise) {
+    } else if (mode_ == DriveMode::GoStopDomes || mode_ == DriveMode::TapToCruise) {
         ledState = DomeLedState::SlowPulse;
     } else {
         ledState = DomeLedState::Off;
+    }
+
+    DomeLedState stopLedState = DomeLedState::Off;
+    if (alertActive) {
+        stopLedState = DomeLedState::FastAlertBlink;
+    } else if (pwmPermille > 0) {
+        stopLedState = DomeLedState::SolidOn;
+    } else {
+        stopLedState = DomeLedState::Off;
     }
 
     if (dtMs >= sfxCooldownRemainingMs_) {
@@ -276,6 +296,7 @@ TickResult TrainController::tick(uint32_t dtMs, const InputPins& rawPins, bool l
         ramp_.currentDirection(),
         motorEnable,
         ledState,
+        stopLedState,
         triggeredSfxTrack,
     };
 }

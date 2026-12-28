@@ -104,6 +104,7 @@ void applyMotorOutputs(uint16_t permille, Direction dir, bool motorEnable) {
 InputPins readPhysicalInputs() {
     InputPins pins{};
     pins.domePressed = (digitalRead(PIN_BTN_DOME) == LOW);
+    pins.stopPressed = (digitalRead(PIN_BTN_STOP) == LOW);
     pins.pedalPressed = (digitalRead(PIN_BTN_PEDAL) == LOW);
     pins.reverseSwitchOn = (digitalRead(PIN_SW_REVERSE) == LOW);
     pins.sfx1Pressed = (digitalRead(PIN_BTN_SFX1) == LOW);
@@ -146,25 +147,44 @@ void sampleBattery16() {
     gBattery.updateFromSamples16(samples);
 }
 
-void updateLeds(DomeLedState domeState, uint32_t nowMs) {
-    bool domeOn = false;
-    switch (domeState) {
+bool ledStateToLevel(DomeLedState state, uint32_t nowMs) {
+    switch (state) {
         case DomeLedState::SolidOn:
-            domeOn = true;
-            break;
+            return true;
         case DomeLedState::FastAlertBlink:
-            domeOn = ((nowMs / 180u) % 2u) == 0u;
-            break;
+            return ((nowMs / 180u) % 2u) == 0u;
         case DomeLedState::SlowPulse:
-            domeOn = (nowMs % 1400u) < 700u;
-            break;
+            return (nowMs % 1400u) < 700u;
         case DomeLedState::Off:
         default:
-            domeOn = false;
-            break;
+            return false;
     }
-    digitalWrite(PIN_LED_DOME, domeOn ? HIGH : LOW);
+}
+
+void updateLeds(DomeLedState domeState, DomeLedState stopState, uint32_t nowMs) {
+    digitalWrite(PIN_LED_DOME, ledStateToLevel(domeState, nowMs) ? HIGH : LOW);
+    digitalWrite(PIN_LED_STOP, ledStateToLevel(stopState, nowMs) ? HIGH : LOW);
     digitalWrite(PIN_LED_STATUS, (nowMs % 1000u) < 120u ? HIGH : LOW);
+}
+
+DriveMode decodeNvsMode(uint8_t savedMode) {
+    if (savedMode == 1) {
+        return DriveMode::FootPedal;
+    }
+    if (savedMode == 2) {
+        return DriveMode::TapToCruise;
+    }
+    return DriveMode::GoStopDomes;
+}
+
+uint8_t encodeNvsMode(DriveMode mode) {
+    switch (mode) {
+        case DriveMode::FootPedal: return 1;
+        case DriveMode::TapToCruise: return 2;
+        case DriveMode::GoStopDomes:
+        default:
+            return 0;
+    }
 }
 
 void loadSettingsFromNvs() {
@@ -181,7 +201,7 @@ void loadSettingsFromNvs() {
     const uint8_t savedVol = gPrefs.getUChar("vol", DEFAULT_VOLUME);
     gPrefs.end();
 
-    gController.setMode(savedMode == 1 ? DriveMode::FootPedal : DriveMode::TapToCruise);
+    gController.setMode(decodeNvsMode(savedMode));
     gController.setSpeedCapPct(savedCap);
     gController.setTargetSpeedPct(savedTarget);
     gController.setSoftStartMs(savedStart);
@@ -197,7 +217,7 @@ void saveSettingsToNvsNow() {
     if (!gPrefs.begin(NVS_NAMESPACE, false)) {
         return;
     }
-    gPrefs.putUChar("mode", gController.mode() == DriveMode::FootPedal ? 1 : 0);
+    gPrefs.putUChar("mode", encodeNvsMode(gController.mode()));
     gPrefs.putUChar("target", gController.targetSpeedPct());
     gPrefs.putUChar("cap", gController.speedCapPct());
     gPrefs.putUShort("startMs", gController.softStartMs());
@@ -226,7 +246,7 @@ String buildStatusJson(uint32_t nowMs) {
         "\"volume\":%u,\"sensoryMaxVolume\":%u,"
         "\"batteryVoltage\":%.2f,\"batteryPct\":%u,\"lowBattery\":%s,"
         "\"eStop\":%s,\"pedalInterlocked\":%s,\"audioReady\":%s,"
-        "\"domePressed\":%s,\"pedalPressed\":%s,\"uptimeMs\":%lu}",
+        "\"domePressed\":%s,\"stopPressed\":%s,\"pedalPressed\":%s,\"uptimeMs\":%lu}",
         gController.isDriving() ? "true" : "false",
         driveModeToString(gController.mode()),
         directionToString(gController.direction()),
@@ -246,6 +266,7 @@ String buildStatusJson(uint32_t nowMs) {
         gController.isPedalInterlocked() ? "true" : "false",
         gDfPlayer.isAudioReady() ? "true" : "false",
         gController.isDomePressed() ? "true" : "false",
+        gController.isStopPressed() ? "true" : "false",
         gController.isPedalPressed() ? "true" : "false",
         static_cast<unsigned long>(nowMs));
     return String(buf);
@@ -308,6 +329,7 @@ void setup() {
 
     // 2. Configure GPIO inputs/outputs and ADC1 attenuation.
     pinMode(PIN_BTN_DOME, INPUT_PULLUP);
+    pinMode(PIN_BTN_STOP, INPUT_PULLUP);
     pinMode(PIN_BTN_PEDAL, INPUT_PULLUP);
     pinMode(PIN_SW_REVERSE, INPUT_PULLUP);
     pinMode(PIN_BTN_SFX1, INPUT_PULLUP);
@@ -319,6 +341,8 @@ void setup() {
 
     pinMode(PIN_LED_DOME, OUTPUT);
     digitalWrite(PIN_LED_DOME, LOW);
+    pinMode(PIN_LED_STOP, OUTPUT);
+    digitalWrite(PIN_LED_STOP, LOW);
     pinMode(PIN_LED_STATUS, OUTPUT);
     digitalWrite(PIN_LED_STATUS, LOW);
 
@@ -378,7 +402,7 @@ void loop() {
             gController.tick(dt, readPhysicalInputs(), gBattery.isLowBattery());
 
         applyMotorOutputs(tickRes.pwmPermille, tickRes.direction, tickRes.motorEnable);
-        updateLeds(tickRes.domeLed, nowMs);
+        updateLeds(tickRes.domeLed, tickRes.stopLed, nowMs);
 
         if (tickRes.triggeredSfxTrack > 0) {
             const auto frames = gDfPlayer.playTrack(tickRes.triggeredSfxTrack);

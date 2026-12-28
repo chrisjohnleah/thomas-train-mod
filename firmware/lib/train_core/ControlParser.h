@@ -9,8 +9,9 @@
 namespace train_core {
 
 enum class DriveMode : uint8_t {
-    TapToCruise = 0,
-    FootPedal = 1,
+    GoStopDomes = 0,
+    TapToCruise = 1,
+    FootPedal = 2,
 };
 
 enum class RiderPreset : uint8_t {

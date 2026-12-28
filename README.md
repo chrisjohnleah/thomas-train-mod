@@ -21,8 +21,9 @@ Stock 6V Peg Perego Thomas trains are fun, but they have a few frustrations:
 - **DeWalt 18V XR Power + Protection:** Quick-swap cordless tool batteries with a 20A inline fuse and a dedicated 30A hardware low-voltage cutoff (set to 15.5V so packs never drain dead).
 - **ESP32 Custom Brain + 43A Motor Driver (`BTS7960`):** Completely bypasses the stock 3-second delay and gives smooth software **soft-start** and **soft-stop** ramps (saves the plastic gearbox teeth!) plus forward/reverse.
 - **SEN-Friendly Controls:**
-  - **Big 60mm soft-press illuminated dome button:** Tap once to gently cruise, tap again to gently stop — no holding required.
-  - **Optional ride-on foot pedal:** Wired alongside the dome button so we can switch between tap-to-cruise and foot-pedal modes live.
+  - **Big Green 60mm GO Dome + Big Red 60mm STOP Dome (default):** Tap Green for instant smooth takeoff & hands-free cruise (no 3-second delay, no holding); tap Red for a gentle soft-stop.
+  - **Stock handlebar buttons kept & upgraded:** Left Music button (`MEPU0033`) triggers Thomas music (`/mp3/0001.mp3`) through the upgraded speaker with phone volume control; Right GO button (`MEPU0036`) wires in parallel with the Green GO dome for instant go.
+  - **Optional ride-on foot pedal:** Wired alongside the domes so you can switch between `Green/Red Domes`, `Tap Toggle`, and `Foot Pedal` modes live from your phone.
 - **Upgraded Audio (`DFPlayer Mini` + 3W 4Ω enclosed speakers):** Warmer, clearer sound with custom MP3s on microSD and software volume control (0–30) behind a hard sensory volume cap.
 - **Phone Wi-Fi Web App (no app install):**
   - Live **speed/power slider** + circular-track speed cap & rider presets (`calm` 15 kg default, `track`, and `sibling` 40 kg torque mode)
@@ -52,7 +53,7 @@ Stock 6V Peg Perego Thomas trains are fun, but they have a few frustrations:
    pio test -d firmware -e native
    pio run -d firmware -e esp32dev -t upload
    ```
-2. **Load MP3s onto a FAT32 microSD card (up to 32GB):** Put your clips in `/mp3/` named `/mp3/0001.mp3`, `/mp3/0002.mp3`, `/mp3/0003.mp3`, etc. (tracks `0001`–`0003` map to the soundboard / optional sound domes).
+2. **Load MP3s onto a FAT32 microSD card (up to 32GB):** Put your clips in `/mp3/` named `/mp3/0001.mp3` (Thomas music for the left handlebar button), `/mp3/0002.mp3` (whistle), `/mp3/0003.mp3` (chuff), etc.
 3. **Connect from a phone:** Join the `Thomas-Train-Control` Wi-Fi network (default password `thomas18v`, overridable in `firmware/include/secrets.h`) and open `http://192.168.4.1` or `http://thomas.local`.
 
 ---

@@ -28,11 +28,14 @@ Logic & Control Signals (BOM #14 Dupont jumpers, 3.3V logic):
   • GPIO 27/33  ──► BTS7960 R_EN / L_EN (hardware enable; LOW when stopped/E-Stopped)
   • GPIO 17 TX2 ──► [1kΩ resistor] ──► DFPlayer RX (pin 2)
   • GPIO 16 RX2 ◄── DFPlayer TX (pin 3)
-  • GPIO 32     ◄── BOM #11: 60mm Big Dome Switch (NO -> D32, COM -> GND, active-LOW)
-  • GPIO 23     ──► BOM #11: 60mm Dome LED+ (LED– -> GND)
+  • GPIO 32     ◄── BOM #11: Green 60mm GO Dome (+ stock handlebar GO MEPU0036 in parallel, active-LOW)
+  • GPIO 23     ──► BOM #11: Green 60mm GO Dome LED+ (LED– -> GND)
+  • GPIO 13     ◄── BOM #11: Red 60mm STOP Dome (NO -> D13, COM -> GND, active-LOW; works in all modes)
+  • GPIO 14     ──► BOM #11: Red 60mm STOP Dome LED+ (LED– -> GND)
   • GPIO 18     ◄── BOM #12: Ride-On Foot Pedal Switch (active-LOW to GND)
   • GPIO 19     ◄── BOM #5: Optional Reverse Rocker Switch (active-LOW = Reverse; NC = Forward)
-  • GPIO 21/22/4◄── BOM #11: Optional Sound Domes #1–#3 (active-LOW to GND; safe if NC)
+  • GPIO 21     ◄── Stock Left Handlebar Music Button MEPU0033 (2 blue wires -> D21 & GND -> /mp3/0001.mp3)
+  • GPIO 22/4   ◄── BOM #11: Optional Sound Domes #2–#3 (Whistle / Chuff, active-LOW to GND; safe if NC)
 ```
 
 ---
@@ -63,14 +66,14 @@ Orientation: looking down at the board from above with the **Wi-Fi PCB antenna a
 | 3 | `VN` | `GPIO 39` (`ADC1_CH3`, input-only) | **None** | — | **Spare (`ADC1`)** — unconnected |
 | 4 | `D34` | `GPIO 34` (`ADC1_CH6`, input-only) | **None** | `PIN_BATT_ADC` | **100kΩ + 15kΩ Divider Midpoint** (`BOM #15`: 100kΩ to LVC `OUT+`, 15kΩ to `GND`) |
 | 5 | `D35` | `GPIO 35` (`ADC1_CH7`, input-only) | **None** | — | **Spare (`ADC1`)** — unconnected |
-| 6 | `D32` | `GPIO 32` (`ADC1_CH4`, I/O) | Yes | `PIN_BTN_DOME` | **60mm Big Dome Switch** (`BOM #11`: `NO` contact to `D32`, `COM` to `GND`; active-LOW) |
+| 6 | `D32` | `GPIO 32` (`ADC1_CH4`, I/O) | Yes | `PIN_BTN_DOME` | **Green 60mm GO Dome** (`BOM #11`) + optional **Right Handlebar GO (`MEPU0036`)** in parallel (`NO` to `D32`, `COM` to `GND`; active-LOW) |
 | 7 | `D33` | `GPIO 33` (`ADC1_CH5`, I/O) | Yes | `PIN_MOTOR_LEN` | **BTS7960 `L_EN`** (`BOM #7`: pin 4, reverse bridge enable, active-HIGH) |
 | 8 | `D25` | `GPIO 25` (`DAC1`, I/O) | Yes | `PIN_MOTOR_RPWM` | **BTS7960 `RPWM`** (`BOM #7`: pin 1, forward 20 kHz PWM) |
 | 9 | `D26` | `GPIO 26` (`DAC2`, I/O) | Yes | `PIN_MOTOR_LPWM` | **BTS7960 `LPWM`** (`BOM #7`: pin 2, reverse 20 kHz PWM) |
 | 10 | `D27` | `GPIO 27` (I/O) | Yes | `PIN_MOTOR_REN` | **BTS7960 `R_EN`** (`BOM #7`: pin 3, forward bridge enable, active-HIGH) |
-| 11 | `D14` | `GPIO 14` (I/O, brief PWM at boot) | Yes | — | **Spare** — unconnected |
+| 11 | `D14` | `GPIO 14` (I/O, brief PWM at boot) | Yes | `PIN_LED_STOP` | **Red 60mm STOP Dome LED `+`** (`BOM #11`: `LED –` to `GND`; lights solid red while driving) |
 | 12 | `D12` | `GPIO 12` (**Strapping `MTDI`**) | Pull-down | — | **DO NOT USE (`NC`)** — pulling `HIGH` at boot latches flash to 1.8V and breaks boot |
-| 13 | `D13` | `GPIO 13` (I/O) | Yes | — | **Spare** — unconnected |
+| 13 | `D13` | `GPIO 13` (I/O) | Yes | `PIN_BTN_STOP` | **Red 60mm STOP Dome Switch** (`BOM #11`: `NO` to `D13`, `COM` to `GND`; active-LOW gentle stop in all modes) |
 | 14 | `GND` | Ground | — | — | **Common `GND`** — tie to 5V Buck `OUT–`, BTS7960 `GND` (pin 8), DFPlayer `GND`, 15kΩ `GND`, switches `GND` |
 | 15 | `VIN` | 5V Power Input | — | — | **`+5V` Supply** from **5V 5A Buck `OUT+`** (`BOM #4`) — **disconnect before plugging USB-C!** |
 
@@ -78,11 +81,11 @@ Orientation: looking down at the board from above with the **Wi-Fi PCB antenna a
 
 | Pin # | Silkscreen | GPIO / Role | Internal Pull-up | Firmware Constant (`pins.h`) | Connected BOM Part & Wiring Notes |
 |---:|---|---|---|---|---|
-| 1 | `D23` | `GPIO 23` (I/O) | Yes | `PIN_LED_DOME` | **60mm Dome LED `+`** (`BOM #11`: `LED –` to `GND`; built-in resistor keeps current `<3mA`) |
-| 2 | `D22` | `GPIO 22` (I/O) | Yes | `PIN_BTN_SFX2` | **Optional Sound Dome #2** (`BOM #11`: Chuff/Steam, active-LOW to `GND`; safe if `NC`) |
+| 1 | `D23` | `GPIO 23` (I/O) | Yes | `PIN_LED_DOME` | **Green 60mm GO Dome LED `+`** (`BOM #11`: `LED –` to `GND`; built-in resistor keeps current `<3mA`) |
+| 2 | `D22` | `GPIO 22` (I/O) | Yes | `PIN_BTN_SFX2` | **Optional Sound Dome #2** (`BOM #11`: Whistle `/mp3/0002.mp3`, active-LOW to `GND`; safe if `NC`) |
 | 3 | `TX0` | `GPIO 1` (`UART0 TX`) | — | — | **Reserved (USB-C)** — USB flashing & serial monitor only (`NC`) |
 | 4 | `RX0` | `GPIO 3` (`UART0 RX`) | — | — | **Reserved (USB-C)** — USB flashing & serial monitor only (`NC`) |
-| 5 | `D21` | `GPIO 21` (I/O) | Yes | `PIN_BTN_SFX1` | **Optional Sound Dome #1** (`BOM #11`: Whistle, active-LOW to `GND`; safe if `NC`) |
+| 5 | `D21` | `GPIO 21` (I/O) | Yes | `PIN_BTN_SFX1` | **Left Handlebar Music Button (`MEPU0033`)** — 2 blue wires to `D21` & `GND` (plays Thomas Music `/mp3/0001.mp3`) |
 | 6 | `D19` | `GPIO 19` (I/O) | Yes | `PIN_SW_REVERSE` | **Optional Reverse Rocker Switch** (`BOM #5`: active-LOW = Reverse; defaults Forward if `NC`) |
 | 7 | `D18` | `GPIO 18` (I/O) | Yes | `PIN_BTN_PEDAL` | **Ride-On Foot Pedal Switch** (`BOM #12`: active-LOW to `GND`) |
 | 8 | `D5` | `GPIO 5` (**Strapping**) | Pull-up | — | **Avoid (`NC`)** — boot strapping pin, leave empty |
@@ -155,11 +158,13 @@ Orientation: looking down at the board from above with the **Wi-Fi PCB antenna a
   - **NEVER wire the two `4Ω` speakers in parallel (`2Ω`)** — that overloads and overheats the DFPlayer onboard amplifier.
 - **microSD card (`BOM #10`):** Format up to `32GB` as **`FAT32`** and place tracks in `/mp3/0001.mp3`, `/mp3/0002.mp3`, etc.
 
-### 5. 60mm Big Dome LED Buttons & Foot Pedal (`BOM #11, #12`)
+### 5. Green GO + Red STOP 60mm Domes, Handlebar Buttons & Foot Pedal (`BOM #11, #12`)
 
-- **Main Go/Stop Dome (`GPIO 32` + `GPIO 23`):** Wire the microswitch `NO` terminal to `D32` (`GPIO 32`) and `COM` to `GND`. Wire the dome LED holder `+` to `D23` (`GPIO 23`) and `–` to `GND`.
-- **60mm Dome LED 3.3V note (`B0BHYQL8DV`):** These arcade buttons include a built-in resistor sized for 12V. Driving `LED+` directly from `GPIO 23` at `3.3V` is completely safe (`<3 mA` pin current). **Red and yellow domes** are clearly visible indoors at 3.3V; **blue, green, and white domes** (`Vf ~3.0V`) will look noticeably dimmer at 3.3V. Leave as-is if using red/yellow or dim sensory lighting; if you want a bright blue/white dome later, either swap the internal resistor inside the lamp holder for ~`100Ω–220Ω` or switch 5V through a small NPN transistor/MOSFET.
-- **Foot Pedal (`GPIO 18`) & Optional Sound Domes (`GPIO 21, 22, 4`):** Wire each switch between its GPIO and `GND` (all use internal `INPUT_PULLUP`, active-LOW). Unconnected optional inputs stay cleanly `HIGH` and do nothing.
+- **Green 60mm GO Dome (`GPIO 32` + `GPIO 23`) + Right Handlebar GO (`MEPU0036`):** Wire the Green dome microswitch `NO` to `D32` (`GPIO 32`) and `COM` to `GND`. Optionally wire the stock right handlebar GO button (`MEPU0036`, 2 red wires) in parallel to `D32` and `GND` so either button gives instant smooth GO with zero 3-second delay. Wire Green dome `LED+` to `D23` (`GPIO 23`) and `LED–` to `GND`.
+- **Red 60mm STOP Dome (`GPIO 13` + `GPIO 14`):** Wire the Red dome microswitch `NO` to `D13` (`GPIO 13`) and `COM` to `GND`. Wire Red dome `LED+` to `D14` (`GPIO 14`) and `LED–` to `GND`. In the default **Green/Red Domes** mode, Green GO smoothly starts cruising (pressing Green again keeps cruising) and Red STOP smoothly ramps to a halt (and Red STOP always wins if pressed in any mode).
+- **Left Handlebar Music Button (`MEPU0033` → `GPIO 21`):** Unplug the 2 blue wires of `MEPU0033` from the old `MEVA0024` board and wire them to `D21` (`GPIO 21`) and `GND`. Pressing her familiar left handlebar music button plays `/mp3/0001.mp3` (Thomas music/theme) through the upgraded 3W speaker behind your phone volume slider & sensory cap.
+- **60mm Dome LED 3.3V note (`B0BHYQL8DV`):** These arcade buttons include a built-in resistor sized for 12V. Driving `LED+` directly from `GPIO 23` / `GPIO 14` at `3.3V` is completely safe (`<3 mA` pin current). **Red and yellow domes** are clearly visible indoors at 3.3V; **blue, green, and white domes** (`Vf ~3.0V`) will look noticeably dimmer at 3.3V. Leave as-is if using red/yellow or dim sensory lighting; if you want a bright green/blue/white dome later, either swap the internal resistor inside the lamp holder for ~`100Ω–220Ω` or switch 5V through a small NPN transistor/MOSFET.
+- **Foot Pedal (`GPIO 18`) & Optional Sound Domes (`GPIO 22, 4`):** Wire each switch between its GPIO and `GND` (all use internal `INPUT_PULLUP`, active-LOW). Unconnected optional inputs stay cleanly `HIGH` and do nothing.
 
 ---
 
